@@ -35,6 +35,19 @@ export function buildStyleContext(profile: UserProfile | null): string {
   return lines.join("\n");
 }
 
+// 옷장 태그 분포를 "워크웨어 32%, 캐주얼 20%" 식으로 요약한다.
+// 선언한 스타일과 실제로 가진 옷이 어긋날 때 AI가 그 간극을 보고 판단하게 하려는 것.
+export function buildTagDistribution(items: { tags?: string[] }[]): string {
+  const counts: Record<string, number> = {};
+  items.forEach(i => i.tags?.forEach(t => { counts[t] = (counts[t] || 0) + 1; }));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  if (!total) return "";
+  return Object.entries(counts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([t, c]) => `${t} ${Math.round((c / total) * 100)}%`)
+    .join(", ");
+}
+
 // 옷장 아이템을 프롬프트용 한 줄 요약 목록으로 만든다 (잡화 제외).
 export function buildWardrobeSummary(items: ClothingItem[]): string {
   return items

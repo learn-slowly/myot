@@ -5,8 +5,16 @@
 import { useState, useRef } from "react";
 import { CATEGORIES, SEASONS, type CategoryKey, type ClothingItem, type Season } from "@/data/closet";
 import { supabase } from "@/lib/db";
+import { buildStyleContext, buildTagDistribution } from "@/lib/prompts";
+import type { UserProfile } from "@/types";
 
-export function useItems({ fetchData }: { fetchData: () => Promise<void> }) {
+// profile: 내가 선언한 스타일 기준. 없으면(온보딩 전) 스타일 없이 옷장 데이터만으로 조합한다.
+// styleAnalysis: 옷장 통계에서 돌린 AI 스타일 진단 결과. 돌린 적이 있으면 조합에도 같이 반영한다.
+export function useItems({ fetchData, profile, styleAnalysis }: {
+  fetchData: () => Promise<void>;
+  profile: UserProfile | null;
+  styleAnalysis?: string | null;
+}) {
   const [editingItem, setEditingItem] = useState<ClothingItem | null>(null);
   const [addingItem, setAddingItem] = useState(false);
   const [generatingCombos, setGeneratingCombos] = useState(false);
@@ -23,15 +31,20 @@ export function useItems({ fetchData }: { fetchData: () => Promise<void> }) {
 
       const items = freshItems as { id: string; cat: string; name: string; color?: string; brand?: string; season?: string[]; tags?: string[] }[];
       const itemList = items.filter(i => i.cat !== "accessories").map(i =>
-        `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ""}${i.brand ? ` [${i.brand}]` : ""} — ${CATEGORIES[i.cat as CategoryKey] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s as Season] || s).join("/")}]` : ""}`
+        `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ""}${i.brand ? ` [${i.brand}]` : ""} — ${CATEGORIES[i.cat as CategoryKey] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s as Season] || s).join("/")}]` : ""}${i.tags?.length ? ` #${i.tags.join(" #")}` : ""}`
       ).join("\n");
+
+      const styleContext = buildStyleContext(profile);
+      const tagDist = buildTagDistribution(items);
+      // 진단 글이 길면 프롬프트를 잡아먹으니 앞부분만 쓴다.
+      const analysisNote = styleAnalysis?.trim() ? styleAnalysis.trim().slice(0, 600) : "";
 
       const prompt = `새 아이템이 옷장에 추가됐어:
 ${item.id}: ${item.name}${item.color ? ` (${item.color})` : ""}${item.brand ? ` [${item.brand}]` : ""} — ${CATEGORIES[item.cat]}${item.season?.length ? ` [${item.season.map(s => SEASONS[s]).join("/")}]` : ""}
 
 현재 옷장 전체:
 ${itemList}
-
+${tagDist ? `\n옷장 태그 분포: ${tagDist}\n` : ""}${styleContext ? `\n내가 선언한 스타일 기준:\n${styleContext}\n` : ""}${analysisNote ? `\nAI 스타일 진단(옷장 통계):\n${analysisNote}\n` : ""}
 이 새 아이템을 포함하는 코디 조합을 만들어줘.
 
 규칙:
@@ -39,7 +52,10 @@ ${itemList}
 - 시즌별로 완전 분리 (겨울 아우터와 여름 상의 섞지 않기)
 - 새 아이템의 시즌에 맞는 조합만
 - 현실적으로 어울리는 조합만
-- 최대 5개 조합
+${styleContext ? `- 내 스타일 축·퍼스널컬러에 맞는 조합을 먼저 뽑고, 개인 원칙에 어긋나는 조합은 빼기
+- 스타일 축이 여러 개면 한 조합 안에서 섞지 말고 축마다 따로 만들기
+- description에 이 조합이 어느 스타일 축인지 한 마디 넣기
+` : ""}- 최대 5개 조합
 
 JSON 배열만 반환:
 [{"bottom":"id","tops":["id",...],"outers":["id",...],"shoes":["id",...],"mood":["casual"/"neat"/"cool"/"formal"],"season":["spring"/"summer"/"fall"/"winter"],"description":"한국어 조합 설명"}]`;

@@ -51,7 +51,7 @@ export function useAppState() {
   const { allItems, wishlist, wishStatuses, customCats, getItem, fetchData, profile } = data;
 
   const weather = useWeather();
-  const items = useItems({ fetchData });
+  const items = useItems({ fetchData, profile, styleAnalysis });
   const ootd = useOotd({ allItems, customCats, getItem, fetchData });
 
   const { showInBuyOrNot, ...buy } = useBuyOrNot({ allItems, wishlist, view, profile });

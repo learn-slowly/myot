@@ -24,7 +24,7 @@ export function ClosetStats({ app }: { app: App }) {
   const {
     allItems, customCats, wearData,
     statsSeason, setStatsSeason, statsYear, setStatsYear,
-    styleAnalysis, setStyleAnalysis, analyzingStyle, setAnalyzingStyle,
+    styleAnalysis, setStyleAnalysis, analyzingStyle, setAnalyzingStyle, profile,
   } = app;
 
   // 고른 시즌에 새로 들인 옷
@@ -114,6 +114,7 @@ export function ClosetStats({ app }: { app: App }) {
       <StyleAnalysis
         allItems={allItems}
         customCats={customCats}
+        profile={profile}
         styleAnalysis={styleAnalysis}
         setStyleAnalysis={setStyleAnalysis}
         analyzingStyle={analyzingStyle}

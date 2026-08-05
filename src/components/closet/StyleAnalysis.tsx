@@ -4,11 +4,14 @@
 
 import { CATEGORIES, TAG_COLORS, type ClothingItem } from "@/data/closet";
 import { Markdown } from "@/components/Markdown";
+import { buildStyleContext } from "@/lib/prompts";
+import type { UserProfile } from "@/types";
 import { statBox, cardTitle } from "./statStyles";
 
-export function StyleAnalysis({ allItems, customCats, styleAnalysis, setStyleAnalysis, analyzingStyle, setAnalyzingStyle }: {
+export function StyleAnalysis({ allItems, customCats, profile, styleAnalysis, setStyleAnalysis, analyzingStyle, setAnalyzingStyle }: {
   allItems: ClothingItem[];
   customCats: Record<string, string>;
+  profile: UserProfile | null;
   styleAnalysis: string | null;
   setStyleAnalysis: (v: string | null) => void;
   analyzingStyle: boolean;
@@ -35,6 +38,7 @@ export function StyleAnalysis({ allItems, customCats, styleAnalysis, setStyleAna
       };
       const topBrands = topOf(i => i.brand);
       const topColors = topOf(i => i.color);
+      const styleContext = buildStyleContext(profile);
 
       const res = await fetch("/api/analyze-text", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -46,12 +50,16 @@ export function StyleAnalysis({ allItems, customCats, styleAnalysis, setStyleAna
 
 전체 아이템:
 ${itemSummary}
-
+${styleContext ? `
+내가 선언한 스타일 기준:
+${styleContext}
+` : ""}
 다음 형식으로 한국어 답변해줘:
 1. 메인 스타일 (1-2개, 예: 워크웨어 캐주얼)
 2. 스타일 성향 요약 (2-3문장)
 3. 옷장의 강점과 보완할 점 (각 1-2줄)
-4. 추천 아이템 (2-3개, 현재 옷장에 없는 것)
+4. 추천 아이템 (2-3개, 현재 옷장에 없는 것)${styleContext ? `
+5. 선언한 스타일 기준과 실제 옷장이 얼마나 맞는지 (어긋나면 어디가 어긋나는지 1-2줄)` : ""}
 
 답변만 써줘.` }),
       });
