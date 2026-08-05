@@ -69,8 +69,11 @@ JSON 배열만 반환:
       }
     } catch (err) {
       console.error("Combo generation error:", err);
+    } finally {
+      // try 안에서 바로 return하는 경로가 있어 finally로 풀어야 한다.
+      // 아니면 "생성 중" 표시가 영원히 남는다.
+      setGeneratingCombos(false);
     }
-    setGeneratingCombos(false);
   };
 
   const saveItem = async (item: ClothingItem) => {

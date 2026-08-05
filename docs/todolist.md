@@ -7,23 +7,11 @@
 
 ## 고칠 것
 
-### 조합 생성 중 로딩이 안 풀리는 경우
+### "다른 조합 보기" 버튼이 같은 조합만 보여주는 것 같음
 
-- **왜**: 옷을 새로 추가한 뒤 AI 조합을 만들 때 DB 조회가 실패하면 "생성 중" 표시가 영원히 남는다
-- **어디**: `src/app/hooks/useItems.ts` — `generateCombosForItem`의 `if (!freshItems) return;`
-- **방향**: try 안에서 바로 return하면 아래 `setGeneratingCombos(false)`를 건너뛴다. `finally`로 감싸서 어떤 경로로 끝나도 로딩이 풀리게
-
-### 옷장 탭 파일이 두꺼움 (349줄)
-
-- **왜**: 다음으로 손대기 힘든 파일. 통계·필터·목록이 한 파일에 섞여 있다
-- **어디**: `src/components/tabs/ClosetTab.tsx`
-- **방향**: 통계 섹션을 별도 컴포넌트로 먼저 분리. `useAppState` 분리 때와 같이 겉으로 쓰는 이름을 유지해 다른 파일은 건드리지 않는다
-
-### "안 입던 옷 조합 밀어주기" 반영 여부 확인
-
-- **왜**: 설계 문서는 있는데 실제 반영됐는지 확인이 안 됐다. 화면에는 "요즘 뜸했던 옷"이 보이므로 됐을 가능성이 높음
-- **어디**: `docs/superpowers/specs/2026-07-07-neglected-item-combo-focus-design.md` ↔ `src/components/tabs/MoodTab.tsx`
-- **방향**: 설계와 실제를 대조해 끝났으면 worklog로 옮기고 설계 문서에 "반영됨" 표시. 안 됐으면 남은 부분만 여기 항목으로 다시 적기
+- **왜**: 버튼 이름은 셔플인데 실제로는 정렬 결과의 앞 3개를 그대로 다시 보여준다. 눌러도 안 바뀌면 사용자가 버튼을 불신하게 된다
+- **어디**: `src/components/tabs/MoodTab.tsx` — `shuffled = sorted.slice(0, 3)`. `refreshKey`가 바뀌어도 정렬이 같으면 결과가 같다
+- **방향**: 먼저 실제로 안 바뀌는지 눌러서 확인. 맞으면 `refreshKey`를 씨앗으로 쓰는 회전(예: 3개씩 다음 묶음)이나 무작위 섞기로 바꾼다. "최근에 안 입은 옷 우선" 정렬 의도는 유지할 것
 
 ## 만들 것
 

@@ -314,6 +314,7 @@ myot/
 │   │   └── useLocalStorage.ts     # localStorage persist 훅
 │   └── components/
 │       ├── tabs/                  # 탭별 컴포넌트 (Ootd/Closet/Combo/Mood/BuyOrNot/Wishlist/Letgo)
+│       ├── closet/                # 옷장 탭 알맹이 (통계 카드 + 옷 목록)
 │       ├── ItemCard.tsx / ColorDot.tsx / Pill.tsx / Markdown.tsx
 │       ├── ItemEditModal.tsx / WishEditModal.tsx
 │       ├── CompareModal.tsx / OrderImportModal.tsx

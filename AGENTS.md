@@ -38,7 +38,10 @@
 - `src/app/hooks/`: 기능별 알맹이 — `useClosetData`(DB 조회·파생값) / `useWeather` / `useItems` / `useOotd` / `useWishlist` / `useBuyOrNot`
   - 새 기능은 `hooks/`에 새 파일을 만들고 `useAppState`에서 합칠 것
   - 훅끼리 직접 부르지 말고 `useAppState`에서 콜백으로 이을 것 (예: 찜 → 옷장, 찜 → 살/말)
-- `src/components/tabs/`: 탭별 화면. `App` 타입 하나를 통째로 받는 구조
+- `src/components/tabs/`: 탭별 화면 껍데기. `App` 타입 하나를 통째로 받는 구조
+- `src/components/closet/`: 옷장 탭의 알맹이 — 통계 카드들(`ClosetStats`가 조립)과 옷 목록(`ClosetItemList`)
+  - 탭 파일이 두꺼워지면 같은 방식으로 `components/<탭이름>/`에 알맹이를 빼고 탭은 껍데기로 남길 것
+  - 조립 성격(`ClosetStats`, `ClosetItemList`)은 `app`을 통째로 받고, 표시만 하는 조각은 필요한 값만 받는다
 - 스타일은 인라인 style 객체 사용 중 (Tailwind 클래스 거의 안 씀). 기존 방식을 따를 것
 
 ## 이 프로젝트만의 주의

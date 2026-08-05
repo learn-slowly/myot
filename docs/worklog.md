@@ -67,3 +67,12 @@
 - **옷 목록을 문서에서 제거**. prd.md에 손으로 적힌 49벌이 실제 103벌과 어긋나 있었음 → `npm run closet` 조회 명령(`scripts/closet-report.mjs`)으로 대체
 - **useAppState.ts 707줄 → 95줄 + 기능별 훅 6개**로 분리 (`src/app/hooks/`). 동작 변경 없음, 반환 이름 유지로 탭 컴포넌트 무수정. tsc·build 통과, 브라우저로 7개 탭 + 찜→살/말 이동 확인 (콘솔 오류 0)
 - 문서를 바뀌는 속도별로 재편 — 규칙(AGENTS/CLAUDE) / 요구사항(prd.md) / 할 일(docs/todolist.md) / 기록(이 파일)
+
+## 2026-08-05 · 옷장 탭 분리 + 버그 수정
+
+- **조합 생성 로딩이 안 풀리던 것 수정** — `generateCombosForItem`이 try 안에서 바로 return하는 경로가 2곳 있어 "AI가 코디 만드는 중" 표시가 영원히 남을 수 있었다. `finally`로 옮김 (`src/app/hooks/useItems.ts`)
+- **ClosetTab.tsx 349줄 → 60줄**. 통계와 목록을 `src/components/closet/`로 분리
+  - `statStyles.ts`(공유 스타일) / `SeasonUsageCard`(시즌 활용률) / `WearStats`(착용 통계 3종) / `StyleAnalysis`(태그 분포 + AI 진단) / `ClosetStats`(조립) / `ClosetItemList`(종류별·입고순 목록, 접이식 카드 공통화)
+  - 검증: tsc·build 통과. **실서비스(분리 전 코드)와 로컬(분리 후) 화면 값을 직접 대조** — 시즌 활용률 50%(22/44), 아직 안 입은 옷 49, 전체 103, 자주 입는 옷 TOP5 회차, 목록 그룹 16개가 전부 일치. 콘솔 오류 0
+- **"뜸했던 옷 → 그 옷 코디" 설계 반영 확인** — 설계 문서 항목이 MoodTab.tsx에 전부 구현돼 있음을 대조 확인하고 설계 문서 상태를 "구현 완료"로 갱신
+- 새로 발견: "다른 조합 보기" 버튼이 정렬 앞 3개를 그대로 다시 보여줄 가능성 → `docs/todolist.md`에 항목 추가
