@@ -30,13 +30,14 @@
 - `src/lib/db.ts`의 `supabase` export는 **이름만 남은 것**. 실제로는 `/api/db`로 SQL을 보내는 얇은 쿼리 빌더이며 Supabase 라이브러리가 아니다
 - `/api/db`는 테이블 화이트리스트 방식. 새 테이블을 쓰려면 `src/app/api/db/route.ts`의 `TABLES`에 먼저 추가
 - 색·서체 값은 `prd.md` 8장이 원본. 코드에서 바꿨으면 거기도 같이 고칠 것
+- **AI 추천 결과를 DB에 쌓지 말 것.** 미리 만들어 저장한 추천은 낡는다 — 실제로 191개를 쌓았다가 0개만 쓰였다 (`prd.md` 5.3). 추천은 물어보는 순간 만든다
 - **AI 판단 기준을 코드에 고정하지 말 것.** 스타일 축·퍼스널컬러·개인 원칙은 사용자가 정한 값(`user_profile`)에서 `buildStyleContext()`로 만든다. 프로필이 비어 있으면 기준 없이 옷장 데이터만으로 판단한다
 
 ## 코드 구조
 
 - `src/app/page.tsx`: 헤더 + 탭 네비 + 모달만 있는 껍데기. **여기에 기능 코드를 넣지 말 것**
 - `src/app/useAppState.ts`: 조립 지점. 화면 상태와 기능 간 연결만. **여기에 기능 로직을 넣지 말 것**
-- `src/app/hooks/`: 기능별 알맹이 — `useClosetData`(DB 조회·파생값) / `useWeather` / `useItems` / `useOotd` / `useWishlist` / `useBuyOrNot`
+- `src/app/hooks/`: 기능별 알맹이 — `useClosetData`(DB 조회·파생값) / `useWeather` / `useItems` / `useOotd` / `useOutfit`(오늘의 한 벌 추천) / `useWishlist` / `useBuyOrNot`
   - 새 기능은 `hooks/`에 새 파일을 만들고 `useAppState`에서 합칠 것
   - 훅끼리 직접 부르지 말고 `useAppState`에서 콜백으로 이을 것 (예: 찜 → 옷장, 찜 → 살/말)
 - `src/components/tabs/`: 탭별 화면 껍데기. `App` 타입 하나를 통째로 받는 구조

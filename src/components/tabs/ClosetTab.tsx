@@ -19,7 +19,7 @@ const banner = (color: string, bg: string, border: string) => ({
 export function ClosetTab({ app }: { app: App }) {
   const {
     allItems, customCats, fetchData,
-    imageUploading, generatingCombos,
+    imageUploading,
     showClosetStats, setShowClosetStats,
     closetFilter, setClosetFilter, closetViewMode, setClosetViewMode,
     setAddingItem,
@@ -29,7 +29,6 @@ export function ClosetTab({ app }: { app: App }) {
   return (
     <div>
       {imageUploading && <div style={banner("#C4952B", "rgba(196,149,43,0.1)", "rgba(196,149,43,0.2)")}>사진 업로드 중...</div>}
-      {generatingCombos && <div style={banner("#6B2D3E", "rgba(107,45,62,0.08)", "rgba(107,45,62,0.15)")}>AI가 새 아이템으로 코디 조합 만드는 중...</div>}
 
       <button onClick={() => setShowImport(true)} style={{ width: "100%", marginBottom: 10, padding: 11, borderRadius: 10, border: "1.5px dashed rgba(107,45,62,0.25)", background: "rgba(107,45,62,0.03)", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, color: "#6B2D3E" }}>📥 주문내역으로 한번에 추가</button>
       {showImport && <OrderImportModal customCats={customCats} onClose={() => setShowImport(false)} onDone={() => { setShowImport(false); fetchData(); }} />}

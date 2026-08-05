@@ -57,3 +57,54 @@ export function buildWardrobeSummary(items: ClothingItem[]): string {
     )
     .join("\n");
 }
+
+// ─── 오늘의 한 벌 ────────────────────────────────────────────────────
+// 예전에는 옷을 새로 살 때마다 "상의 여러개 + 아우터 여러개" 묶음을 만들어 DB에 쌓아뒀다.
+// 그 조합은 6개월간 191개가 쌓였는데 저장된 건 0개였다 — 고를 거리를 더 주는 꼴이라서다.
+// 그래서 지금은 저장하지 않고, 물어본 그 순간의 날씨로 **한 벌만** 만든다.
+export interface OutfitPick {
+  bottom: string;
+  top: string;
+  outer: string | null;
+  shoes: string;
+  extra: string | null;
+  reason: string;
+}
+
+export function buildOutfitPrompt({
+  items, temp, weatherDesc, seasonLabel, moodLabel, profile, recentNames, excludeItems, focusItem, todayLabel,
+}: {
+  items: ClothingItem[];
+  temp: number | null;
+  weatherDesc: string | null;
+  seasonLabel: string;
+  moodLabel: string | null;
+  profile: UserProfile | null;
+  recentNames: string[];
+  excludeItems: ClothingItem[];
+  focusItem: ClothingItem | null;
+  todayLabel: string;
+}): string {
+  const itemList = items.map(i =>
+    `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ""}${i.brand ? ` [${i.brand}]` : ""} — ${CATEGORIES[i.cat] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s] || s).join("/")}]` : ""}${i.tags?.length ? ` #${i.tags.join(" #")}` : ""}`
+  ).join("\n");
+
+  const styleContext = buildStyleContext(profile);
+
+  return `오늘 뭘 입을지 딱 한 벌만 골라줘.
+
+오늘: ${todayLabel}${temp !== null ? ` · 기온 ${temp}도` : ""}${weatherDesc ? ` · ${weatherDesc}` : ""} (${seasonLabel} 옷차림)
+${moodLabel ? `오늘 기분: ${moodLabel}\n` : ""}${focusItem ? `꼭 넣을 옷: ${focusItem.id} (${focusItem.name}) — 요즘 안 입어서 살리고 싶은 옷이야\n` : ""}${recentNames.length ? `최근에 입은 옷 (되도록 피해): ${recentNames.join(", ")}\n` : ""}${excludeItems.length ? `\n방금 이걸 추천했어. **이번엔 이 옷들을 쓰지 말고 다른 걸로 골라**:\n${excludeItems.map(i => `- ${i.id} (${i.name})`).join("\n")}\n` : ""}${styleContext ? `\n내가 선언한 스타일 기준:\n${styleContext}\n` : ""}
+옷장 전체:
+${itemList}
+
+규칙:
+- 딱 한 벌만. 상의 1개, 하의 1개, 신발 1개는 반드시. 잡화(가방·모자·머플러 등)는 최대 1개
+- 아우터는 오늘 기온으로 정해. 5도 미만이면 "아우터 · 겨울"에서 반드시 하나, 5~15도면 "아우터 · 봄가을", 15~22도면 필요할 때만 얇은 겉옷, 22도가 넘으면 아우터 없이 null
+- 기온을 시즌 표기보다 먼저 봐. 다만 오늘 기온과 정반대 시즌 옷은 쓰지 마 (한겨울에 여름 옷, 한여름에 겨울 옷 금지)
+- 위 목록에 있는 id만 써. 없는 옷을 지어내지 마
+${excludeItems.length ? `- 위 "쓰지 마" 목록의 옷은 하나도 넣지 마. 상의·하의·신발 전부 다른 걸로 바꿔. 단 기온 규칙은 그대로 지켜 — 제외됐다고 기온에 안 맞는 아우터를 고르지 말고 같은 기온대의 다른 옷을 찾아\n` : ""}${styleContext ? `- 내 스타일 축·퍼스널컬러에 맞게 고르고, 개인 원칙에 어긋나면 빼\n` : ""}- reason은 40자 안쪽 한 문장. **옷 이름을 다시 나열하지 말고**, 오늘 날씨·기분에 왜 이 조합인지만 말해
+
+JSON만 반환 (설명 없이):
+{"bottom":"id","top":"id","outer":"id 또는 null","shoes":"id","extra":"id 또는 null","reason":"한 문장"}`;
+}

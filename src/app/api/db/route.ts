@@ -8,8 +8,6 @@ types.setTypeParser(types.builtins.DATE, (v: string) => v);
 // 화이트리스트: 여기 없는 테이블은 접근 불가. pk는 upsert 충돌 키.
 const TABLES: Record<string, { pk: string }> = {
   clothing_items: { pk: "id" },
-  combos: { pk: "id" },
-  saved_combos: { pk: "id" },
   ootd_logs: { pk: "id" },
   wish_items: { pk: "id" },
   wish_statuses: { pk: "id" },

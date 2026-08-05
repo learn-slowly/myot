@@ -1,16 +1,5 @@
 // DB row / app-level shared types
 
-export interface DbCombo {
-  id: string;
-  bottom: string;
-  tops: string[];
-  outers: string[];
-  shoes: string[];
-  mood: string[];
-  season: string[];
-  description: string;
-}
-
 export interface OotdLog {
   id: string;
   date: string;
@@ -18,12 +7,6 @@ export interface OotdLog {
   description: string;
   image_url?: string;
   memo?: string;
-}
-
-export interface SavedCombo {
-  key: string;
-  combo: { bottom: string; tops: string[]; outers: string[]; shoes: string[]; mood: string[]; season: string[]; desc: string };
-  savedAt: string;
 }
 
 export interface LetgoItem {

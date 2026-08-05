@@ -32,10 +32,9 @@ const SEASON_LABEL = { spring: "봄", summer: "여름", fall: "가을", winter: 
 const sql = neon(process.env.DATABASE_URL);
 const showAll = process.argv.includes("--all");
 
-const [items, customCats, combos, ootd, wishes, letgo] = await Promise.all([
+const [items, customCats, ootd, wishes, letgo] = await Promise.all([
   sql`select id, cat, name, brand, color, season, image_url, price from clothing_items order by cat, id`,
   sql`select key, label from custom_categories`,
-  sql`select season from combos`,
   sql`select count(*)::int n from ootd_logs`,
   sql`select count(*)::int n from wish_items`,
   sql`select count(*)::int n from letgo_items`,
@@ -63,7 +62,7 @@ const withPhoto = items.filter(i => i.image_url).length;
 const withPrice = items.filter(i => i.price != null).length;
 
 console.log(`옷장 총 ${items.length}벌 — 사진 있음 ${withPhoto}벌, 구매가 입력 ${withPrice}벌`);
-console.log(`코디 조합 ${combos.length}개 · OOTD 기록 ${ootd[0].n}개 · 찜 ${wishes[0].n}개 · 비움 ${letgo[0].n}개`);
+console.log(`OOTD 기록 ${ootd[0].n}개 · 찜 ${wishes[0].n}개 · 비움 ${letgo[0].n}개`);
 console.log();
 
 console.log("[카테고리별]");
@@ -71,13 +70,6 @@ for (const [cat, list] of [...byCat.entries()].sort((a, b) => b[1].length - a[1]
   console.log(`  ${catName(cat).padEnd(22)} ${String(list.length).padStart(3)}벌`);
 }
 
-const comboBySeason = {};
-for (const c of combos) for (const s of c.season ?? []) comboBySeason[s] = (comboBySeason[s] ?? 0) + 1;
-console.log();
-console.log("[조합 시즌별]");
-for (const [s, label] of Object.entries(SEASON_LABEL)) {
-  console.log(`  ${label.padEnd(6)} ${String(comboBySeason[s] ?? 0).padStart(3)}개`);
-}
 
 if (showAll) {
   console.log();

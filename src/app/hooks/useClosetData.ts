@@ -6,34 +6,30 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { CategoryKey, ClothingItem, Season, StyleTag, WishItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
-import type { DbCombo, LetgoItem, OotdLog, SavedCombo, UserProfile, WishStatus } from "@/types";
+import type { LetgoItem, OotdLog, UserProfile, WishStatus } from "@/types";
 
 // 한 명이 쓰는 앱이라 프로필은 한 줄만 둔다. 여러 사람 계정이 생기면 사용자별 키로 바꾼다.
 const PROFILE_ID = "me";
 
 export function useClosetData() {
   const [allItems, setAllItems] = useState<ClothingItem[]>([]);
-  const [combos, setCombos] = useState<DbCombo[]>([]);
   const [wishlist, setWishlist] = useState<WishItem[]>([]);
   const [ootdLogs, setOotdLogs] = useState<OotdLog[]>([]);
   const [wishStatuses, setWishStatuses] = useState<WishStatus[]>([]);
   const [letgoItems, setLetgoItems] = useState<LetgoItem[]>([]);
   const [customCats, setCustomCats] = useState<Record<string, string>>({});
-  const [savedCombos, setSavedCombos] = useState<SavedCombo[]>([]);
   const [loading, setLoading] = useState(true);
   // 스타일 프로필. 아직 온보딩을 안 했으면 null (한 줄짜리 테이블, id는 항상 PROFILE_ID)
   const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const fetchData = useCallback(async () => {
-    const [itemsRes, combosRes, wishRes, ootdRes, statusRes, letgoRes, customCatsRes, savedCombosRes, profileRes] = await Promise.all([
+    const [itemsRes, wishRes, ootdRes, statusRes, letgoRes, customCatsRes, profileRes] = await Promise.all([
       supabase.from("clothing_items").select("*").order("id"),
-      supabase.from("combos").select("*"),
       supabase.from("wish_items").select("*").order("created_at"),
       supabase.from("ootd_logs").select("*").order("date", { ascending: false }),
       supabase.from("wish_statuses").select("*").order("sort_order"),
       supabase.from("letgo_items").select("*").order("created_at"),
       supabase.from("custom_categories").select("*"),
-      supabase.from("saved_combos").select("*").order("saved_at"),
       supabase.from("user_profile").select("*"),
     ]);
     const profileRow = (profileRes.data as Record<string, unknown>[] | null)?.[0];
@@ -50,7 +46,6 @@ export function useClosetData() {
       acquired_via: r.acquired_via as string | undefined, size: r.size as string | undefined,
       price: r.price as number | undefined,
     })));
-    if (combosRes.data) setCombos(combosRes.data as DbCombo[]);
     if (wishRes.data) setWishlist(wishRes.data.map((r: Record<string, unknown>) => ({
       id: r.id as string, name: r.name as string, price: r.price as string | undefined,
       status: r.status as string, note: (r.note as string) || "", link: r.link as string | undefined, image_url: r.image_url as string | undefined,
@@ -68,9 +63,6 @@ export function useClosetData() {
       customCatsRes.data.forEach((r: Record<string, unknown>) => { cats[r.key as string] = r.label as string; });
       setCustomCats(cats);
     }
-    if (savedCombosRes.data) setSavedCombos(savedCombosRes.data.map((r: Record<string, unknown>) => ({
-      key: r.combo_key as string, combo: r.combo as SavedCombo["combo"], savedAt: r.saved_at as string,
-    })));
     setLoading(false);
   }, []);
 
@@ -117,7 +109,7 @@ export function useClosetData() {
   }, [fetchData]);
 
   return {
-    allItems, combos, wishlist, ootdLogs, wishStatuses, letgoItems, customCats, savedCombos, loading,
+    allItems, wishlist, ootdLogs, wishStatuses, letgoItems, customCats, loading,
     profile, saveProfile,
     fetchData, getItem, itemLabel, clothingItems, wearData,
   };

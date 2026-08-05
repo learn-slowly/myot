@@ -15,21 +15,19 @@ import { useItems } from "./hooks/useItems";
 import { useOotd } from "./hooks/useOotd";
 import { useBuyOrNot } from "./hooks/useBuyOrNot";
 import { useWishlist } from "./hooks/useWishlist";
+import { useOutfit } from "./hooks/useOutfit";
 
-export type View = "ootd" | "closet" | "combo" | "mood" | "buyornot" | "wishlist" | "letgo";
+export type View = "ootd" | "closet" | "mood" | "buyornot" | "wishlist" | "letgo";
 
 export type App = ReturnType<typeof useAppState>;
 
 export function useAppState() {
   // ─── 화면 상태 ───────────────────────────────────────────────────
   const [view, setView] = useState<View>("closet");
-  const [comboSelections, setComboSelections] = useState<{ bottom?: string; top?: string; outer?: string }>({});
-  const [selectedSeason, setSelectedSeason] = useState<Season | null>(null);
   const [selectedMood, setSelectedMood] = useState<Mood | null>(null);
   const [closetFilter, setClosetFilter] = useState<"all" | Season>("all");
   const [expandedCat, setExpandedCat] = useState<CategoryKey | null>(null);
   const [closetViewMode, setClosetViewMode] = useState<"category" | "date">("category");
-  const [refreshKey, setRefreshKey] = useState(0);
 
   // 비움 탭 화면 상태 (목록·저장은 LetgoTab이 직접 처리)
   const [letgoAdding, setLetgoAdding] = useState(false);
@@ -51,8 +49,10 @@ export function useAppState() {
   const { allItems, wishlist, wishStatuses, customCats, getItem, fetchData, profile } = data;
 
   const weather = useWeather();
-  const items = useItems({ fetchData, profile, styleAnalysis });
+  const items = useItems({ fetchData });
   const ootd = useOotd({ allItems, customCats, getItem, fetchData });
+  // 오늘의 한 벌 추천. 날씨·옷장·스타일 기준을 한자리에서 받는다
+  const outfit = useOutfit({ allItems, weather: weather.weather, profile, ootdLogs: data.ootdLogs });
 
   const { showInBuyOrNot, ...buy } = useBuyOrNot({ allItems, wishlist, view, profile });
 
@@ -73,27 +73,22 @@ export function useAppState() {
     },
   });
 
-  const activeSeason = selectedSeason || getCurrentSeason();
-
   return {
     view, setView,
-    comboSelections, setComboSelections,
-    selectedSeason, setSelectedSeason,
     selectedMood, setSelectedMood,
     closetFilter, setClosetFilter,
     expandedCat, setExpandedCat,
     closetViewMode, setClosetViewMode,
-    refreshKey, setRefreshKey,
     letgoAdding, setLetgoAdding, letgoSearch, setLetgoSearch, letgoRecCat, setLetgoRecCat,
     showClosetStats, setShowClosetStats, styleAnalysis, setStyleAnalysis,
     analyzingStyle, setAnalyzingStyle, statsSeason, setStatsSeason, statsYear, setStatsYear,
     showStyleProfile, setShowStyleProfile,
-    activeSeason,
     ...data,
     ...weather,
     ...items,
     ...ootd,
     ...buy,
     ...wish,
+    ...outfit,
   };
 }

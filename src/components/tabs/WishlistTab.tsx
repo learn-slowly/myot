@@ -9,7 +9,7 @@ export function WishlistTab({ app }: { app: App }) {
   const {
     wishlist, wishStatuses, setEditingWish,
     newWish, setNewWish, addWish, linkLoading, addWishFromLink,
-    savedCombos, getItem, fetchData,
+    getItem, fetchData,
     compareMode, compareSelection, enterCompareMode, cancelCompare, toggleCompareSelect, runCompare,
   } = app;
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,21 +91,12 @@ export function WishlistTab({ app }: { app: App }) {
         </div>
       )}
 
-      {/* 입력·주문내역·저장코디: 비교 모드일 땐 숨김 */}
+      {/* 입력·주문내역: 비교 모드일 땐 숨김 */}
       {!compareMode && <>
         <div style={{ marginTop: 20, display: "flex", gap: 8 }}>
           <input value={newWish} onChange={e => setNewWish(e.target.value)} placeholder="찜할 아이템 추가... (상품 링크도 OK)" style={{ flex: 1, padding: "10px 14px", borderRadius: 10, border: `1.5px solid ${isUrl ? "rgba(107,45,62,0.4)" : "rgba(0,0,0,0.1)"}`, fontSize: 13, fontFamily: "inherit", background: "rgba(255,255,255,0.7)", outline: "none" }} onKeyDown={e => { if (e.key === "Enter") submitWish(); }} />
           <button onClick={submitWish} disabled={linkLoading} style={{ padding: "10px 16px", borderRadius: 10, border: "none", background: isUrl ? "#6B2D3E" : "#2A2A2A", color: "#F5F0E1", cursor: linkLoading ? "default" : "pointer", fontSize: 13, fontWeight: 500, fontFamily: "inherit", whiteSpace: "nowrap" }}>{linkLoading ? "분석 중..." : isUrl ? "링크 담기" : "추가"}</button>
         </div>
-        {savedCombos.length > 0 && <div style={{ marginTop: 28 }}>
-          <div style={{ fontSize: 12, fontWeight: 600, color: "#C4952B", marginBottom: 10 }}>★ 저장한 코디 ({savedCombos.length})</div>
-          {savedCombos.map((sc, idx) => (
-            <div key={idx} style={{ background: "rgba(196,149,43,0.06)", borderRadius: 12, padding: "12px 16px", marginBottom: 6, border: "1px solid rgba(196,149,43,0.15)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div><div style={{ fontSize: 13, fontWeight: 500, color: "#2A2A2A" }}>{sc.combo.desc}</div><div style={{ fontSize: 11, color: "#888", marginTop: 2 }}>{getItem(sc.combo.bottom)?.name} + {sc.combo.tops.length}개 상의</div></div>
-              <button onClick={async () => { await supabase.from("saved_combos").delete().eq("combo_key", sc.key); fetchData(); }} style={{ border: "none", background: "transparent", cursor: "pointer", color: "#C4952B", fontSize: 16, padding: 4 }}>★</button>
-            </div>
-          ))}
-        </div>}
       </>}
     </div>
   );

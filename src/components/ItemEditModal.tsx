@@ -6,8 +6,8 @@ import { CATEGORIES, SEASONS, TAG_COLORS, type Season, type CategoryKey, type Cl
 const ALL_TAGS = Object.keys(TAG_COLORS) as import("@/data/closet").StyleTag[];
 const ALL_SEASONS: Season[] = ["spring", "summer", "fall", "winter"];
 
-export function ItemEditModal({ item, onSave, onDelete, onClose, onGenerateCombos, customCats, onAddCat }: {
-  item: ClothingItem | null; onSave: (item: ClothingItem) => void; onDelete?: (id: string) => void; onClose: () => void; onGenerateCombos?: (item: ClothingItem) => void;
+export function ItemEditModal({ item, onSave, onDelete, onClose, customCats, onAddCat }: {
+  item: ClothingItem | null; onSave: (item: ClothingItem) => void; onDelete?: (id: string) => void; onClose: () => void;
   customCats: Record<string, string>; onAddCat: (key: string, label: string) => void;
 }) {
   const isNew = !item;
@@ -123,11 +123,7 @@ export function ItemEditModal({ item, onSave, onDelete, onClose, onGenerateCombo
           </div>
         </div>
 
-        {onGenerateCombos && !isNew && form.cat !== "accessories" && (
-          <button onClick={() => { onGenerateCombos(form); onClose(); }} style={{ width: "100%", marginTop: 16, padding: 12, borderRadius: 10, border: "1.5px dashed rgba(107,45,62,0.2)", background: "rgba(107,45,62,0.03)", cursor: "pointer", fontSize: 12, fontFamily: "inherit", color: "#6B2D3E", fontWeight: 500 }}>AI로 이 아이템 코디 조합 만들기</button>
-        )}
-
-        <div style={{ display: "flex", gap: 8, marginTop: onGenerateCombos && !isNew ? 8 : 20 }}>
+        <div style={{ display: "flex", gap: 8, marginTop: 20 }}>
           {onDelete && !isNew && (
             <button onClick={() => { if (confirm("이 아이템을 삭제할까요?")) onDelete(form.id); }} style={{ padding: "12px 16px", borderRadius: 10, border: "1.5px solid rgba(232,93,93,0.3)", background: "transparent", color: "#E85D5D", cursor: "pointer", fontSize: 13, fontFamily: "inherit" }}>삭제</button>
           )}

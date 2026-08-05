@@ -6,7 +6,6 @@ import { ItemEditModal } from "@/components/ItemEditModal";
 import { WishEditModal } from "@/components/WishEditModal";
 import { OotdTab } from "@/components/tabs/OotdTab";
 import { ClosetTab } from "@/components/tabs/ClosetTab";
-import { ComboTab } from "@/components/tabs/ComboTab";
 import { MoodTab } from "@/components/tabs/MoodTab";
 import { BuyOrNotTab } from "@/components/tabs/BuyOrNotTab";
 import { WishlistTab } from "@/components/tabs/WishlistTab";
@@ -21,7 +20,7 @@ export default function Home() {
     view, setView, loading, ootdLogs, setOotdStatsView,
     itemImageInputRef, handleItemImageUpload,
     editingItem, setEditingItem, addingItem, setAddingItem,
-    saveItem, deleteItem, generateCombosForItem, customCats, fetchData,
+    saveItem, deleteItem, customCats, fetchData,
     editingWish, setEditingWish, wishStatuses, saveWish, removeWish, addWishStatus, moveWishToCloset, judgeWish,
     compareResult, compareLoading, compareItems, compareError, closeCompareResult, retryCompare,
     profile, saveProfile, showStyleProfile, setShowStyleProfile,
@@ -32,7 +31,6 @@ export default function Home() {
   const NAV = [
     { key: "ootd" as const, label: "OOTD", icon: "📸" },
     { key: "closet" as const, label: "옷장", icon: "◫" },
-    { key: "combo" as const, label: "코디", icon: "◈" },
     { key: "mood" as const, label: "뭐?", icon: "☀" },
     { key: "buyornot" as const, label: "살/말", icon: "🤔" },
     { key: "wishlist" as const, label: "찜", icon: "★" },
@@ -65,7 +63,6 @@ export default function Home() {
       <div style={{ padding: "20px 16px 40px" }}>
         {view === "ootd" && <OotdTab app={app} />}
         {view === "closet" && <ClosetTab app={app} />}
-        {view === "combo" && <ComboTab app={app} />}
         {view === "mood" && <MoodTab app={app} />}
         {view === "buyornot" && <BuyOrNotTab app={app} />}
         {view === "wishlist" && <WishlistTab app={app} />}
@@ -79,7 +76,6 @@ export default function Home() {
           onSave={saveItem}
           onDelete={editingItem ? deleteItem : undefined}
           onClose={() => { setEditingItem(null); setAddingItem(false); }}
-          onGenerateCombos={editingItem ? generateCombosForItem : undefined}
           customCats={customCats}
           onAddCat={async (key, label) => { await supabase.from("custom_categories").insert({ key, label }); fetchData(); }}
         />
