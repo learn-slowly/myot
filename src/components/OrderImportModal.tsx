@@ -99,6 +99,9 @@ export function OrderImportModal({ onClose, onDone, customCats = {} }: { onClose
     const chosen = items.filter(i => i._include);
     if (!chosen.length) return;
     setSaving(true);
+    setError(null);
+
+    let photoFailed = 0;
     const rows = await Promise.all(chosen.map(async (i, idx) => {
       let image_url: string | null = null;
       if (i._photo) {
@@ -106,7 +109,8 @@ export function OrderImportModal({ onClose, onDone, customCats = {} }: { onClose
           const res = await fetch("/api/upload", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: i._photo }) });
           const d = await res.json();
           if (res.ok) image_url = d.url;
-        } catch {}
+          else photoFailed++;
+        } catch { photoFailed++; }
       }
       // 검수 화면 드롭다운으로 이미 유효한 카테고리 키가 채워짐. 혹시 없으면 accessories
       const cat = i.category && allCats[i.category] ? i.category : "accessories";
@@ -119,8 +123,16 @@ export function OrderImportModal({ onClose, onDone, customCats = {} }: { onClose
         season: i._season, tags: [],
       };
     }));
-    await supabase.from("clothing_items").insert(rows);
+
+    // 저장 실패를 성공처럼 넘기면, 스크린샷 올리고 검수까지 한 내용이 통째로 날아간다.
+    // 실패하면 모달을 닫지 않고 그대로 두어 다시 시도할 수 있게 한다.
+    const { error: insertError } = await supabase.from("clothing_items").insert(rows);
     setSaving(false);
+    if (insertError) {
+      setError(`옷장에 넣지 못했어요: ${insertError} — 다시 눌러보세요.`);
+      return;
+    }
+    if (photoFailed > 0) alert(`${chosen.length}개를 옷장에 넣었어요. 사진 ${photoFailed}장은 못 올라가서 사진 없이 들어갔어요.`);
     onDone();
   };
 
@@ -204,6 +216,7 @@ export function OrderImportModal({ onClose, onDone, customCats = {} }: { onClose
                 </div>
               ))}
             </div>
+            {error && <div style={{ fontSize: 12, color: "#E85D5D", marginBottom: 8 }}>{error}</div>}
             <div style={{ display: "flex", gap: 8 }}>
               <button onClick={() => { setItems(null); setError(null); }} style={{ flex: 1, padding: 11, borderRadius: 10, border: "1px solid rgba(0,0,0,0.1)", background: "transparent", cursor: "pointer", fontSize: 12, fontFamily: "inherit", color: "#888" }}>다시</button>
               <button onClick={save} disabled={saving || !items.some(i => i._include)} style={{ flex: 2, padding: 11, borderRadius: 10, border: "none", background: saving ? "#B0A090" : "#6B2D3E", color: "#fff", cursor: saving ? "default" : "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>{saving ? "추가 중..." : `${items.filter(i => i._include).length}개 옷장에 추가`}</button>
