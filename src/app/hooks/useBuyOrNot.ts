@@ -5,15 +5,16 @@
 import { useState, useRef, useEffect } from "react";
 import type { ClothingItem, WishItem } from "@/data/closet";
 import { resizeImage } from "@/lib/utils";
-import { STYLE_CONTEXT, buildWardrobeSummary } from "@/lib/prompts";
-import type { CompareCandidate, CompareResult } from "@/types";
+import { buildStyleContext, buildWardrobeSummary } from "@/lib/prompts";
+import type { CompareCandidate, CompareResult, UserProfile } from "@/types";
 
 const MAX_COMPARE = 5;
 
-export function useBuyOrNot({ allItems, wishlist, view }: {
+export function useBuyOrNot({ allItems, wishlist, view, profile }: {
   allItems: ClothingItem[];
   wishlist: WishItem[];
   view: string;
+  profile: UserProfile | null;
 }) {
   const [buyImage, setBuyImage] = useState<string | null>(null);
   const [buyAnalyzing, setBuyAnalyzing] = useState(false);
@@ -48,13 +49,15 @@ export function useBuyOrNot({ allItems, wishlist, view }: {
         : { imageUrl: buyImage };
 
       const wardrobeSummary = buildWardrobeSummary(allItems);
+      // 프로필이 없으면 스타일 기준 없이 옷장 데이터만으로 판단하게 둔다
+      const styleContext = buildStyleContext(profile);
 
       const prompt = `사진 속 옷에 대해 "살까 말까" 판단을 해줘.
 
 현재 옷장:
 ${wardrobeSummary}
 
-${STYLE_CONTEXT}
+${styleContext ? styleContext + "\n" : ""}
 
 분석해줄 것:
 1. 중복 체크: 옷장에 비슷한 아이템이 있는지
@@ -142,7 +145,7 @@ ${STYLE_CONTEXT}
 현재 옷장:
 ${buildWardrobeSummary(allItems)}
 
-${STYLE_CONTEXT}
+${buildStyleContext(profile) ? buildStyleContext(profile) + "\n" : ""}
 
 각 후보마다 중복(비슷한 게 이미 있나)·활용도(새 조합이 얼마나 늘어나나)·스타일/색 적합·가격을 따져 "살" / "고민" / "말" 중 하나로 판정하고 한 줄 이유를 써. 그다음 이 후보들 중 그래도 하나만 산다면 뭐가 제일 나은지 topPick으로 골라(살/고민 중에서. 전부 말이면 빈 문자열 ""). name은 내가 준 후보 이름을 그대로 써.
 

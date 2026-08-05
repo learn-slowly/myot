@@ -6,7 +6,10 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import type { CategoryKey, ClothingItem, Season, StyleTag, WishItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
-import type { DbCombo, LetgoItem, OotdLog, SavedCombo, WishStatus } from "@/types";
+import type { DbCombo, LetgoItem, OotdLog, SavedCombo, UserProfile, WishStatus } from "@/types";
+
+// 한 명이 쓰는 앱이라 프로필은 한 줄만 둔다. 여러 사람 계정이 생기면 사용자별 키로 바꾼다.
+const PROFILE_ID = "me";
 
 export function useClosetData() {
   const [allItems, setAllItems] = useState<ClothingItem[]>([]);
@@ -18,9 +21,11 @@ export function useClosetData() {
   const [customCats, setCustomCats] = useState<Record<string, string>>({});
   const [savedCombos, setSavedCombos] = useState<SavedCombo[]>([]);
   const [loading, setLoading] = useState(true);
+  // 스타일 프로필. 아직 온보딩을 안 했으면 null (한 줄짜리 테이블, id는 항상 PROFILE_ID)
+  const [profile, setProfile] = useState<UserProfile | null>(null);
 
   const fetchData = useCallback(async () => {
-    const [itemsRes, combosRes, wishRes, ootdRes, statusRes, letgoRes, customCatsRes, savedCombosRes] = await Promise.all([
+    const [itemsRes, combosRes, wishRes, ootdRes, statusRes, letgoRes, customCatsRes, savedCombosRes, profileRes] = await Promise.all([
       supabase.from("clothing_items").select("*").order("id"),
       supabase.from("combos").select("*"),
       supabase.from("wish_items").select("*").order("created_at"),
@@ -29,7 +34,14 @@ export function useClosetData() {
       supabase.from("letgo_items").select("*").order("created_at"),
       supabase.from("custom_categories").select("*"),
       supabase.from("saved_combos").select("*").order("saved_at"),
+      supabase.from("user_profile").select("*"),
     ]);
+    const profileRow = (profileRes.data as Record<string, unknown>[] | null)?.[0];
+    setProfile(profileRow ? {
+      styleAxes: (profileRow.style_axes as string[]) || [],
+      personalColor: (profileRow.personal_color as string) || undefined,
+      principles: (profileRow.principles as string[]) || [],
+    } : null);
     if (itemsRes.data) setAllItems(itemsRes.data.map((r: Record<string, unknown>) => ({
       id: r.id as string, cat: r.cat as CategoryKey, name: r.name as string, brand: r.brand as string | undefined,
       color: r.color as string | undefined, season: r.season as Season[] | undefined,
@@ -90,8 +102,23 @@ export function useClosetData() {
     return { counts, lastDates };
   }, [ootdLogs]);
 
+  // 온보딩·설정에서 프로필 저장. 성공 여부를 돌려줘 실패를 삼키지 않는다.
+  const saveProfile = useCallback(async (p: UserProfile) => {
+    const { error } = await supabase.from("user_profile").upsert({
+      id: PROFILE_ID,
+      style_axes: p.styleAxes,
+      personal_color: p.personalColor || null,
+      principles: p.principles,
+      updated_at: new Date().toISOString(),
+    });
+    if (error) return error;
+    await fetchData();
+    return null;
+  }, [fetchData]);
+
   return {
     allItems, combos, wishlist, ootdLogs, wishStatuses, letgoItems, customCats, savedCombos, loading,
+    profile, saveProfile,
     fetchData, getItem, itemLabel, clothingItems, wearData,
   };
 }

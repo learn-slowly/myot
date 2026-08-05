@@ -13,6 +13,7 @@ import { WishlistTab } from "@/components/tabs/WishlistTab";
 import { LetgoTab } from "@/components/tabs/LetgoTab";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { CompareModal } from "@/components/CompareModal";
+import { StyleProfileModal } from "@/components/StyleProfileModal";
 
 export default function Home() {
   const app = useAppState();
@@ -23,6 +24,7 @@ export default function Home() {
     saveItem, deleteItem, generateCombosForItem, customCats, fetchData,
     editingWish, setEditingWish, wishStatuses, saveWish, removeWish, addWishStatus, moveWishToCloset, judgeWish,
     compareResult, compareLoading, compareItems, compareError, closeCompareResult, retryCompare,
+    profile, saveProfile, showStyleProfile, setShowStyleProfile,
   } = app;
 
   if (loading) return <div style={{ minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center", color: "#888", fontSize: 14 }}>로딩 중...</div>;
@@ -41,9 +43,12 @@ export default function Home() {
     <div style={{ minHeight: "100vh", maxWidth: 480, margin: "0 auto" }}>
       <UpdateBanner />
       <input ref={itemImageInputRef} type="file" accept="image/*" onChange={handleItemImageUpload} style={{ display: "none" }} />
-      <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid rgba(0,0,0,0.06)" }}>
-        <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0, letterSpacing: "-0.5px", color: "#2A2A2A" }}>내<span style={{ color: "#6B2D3E" }}>옷</span> myot</h1>
-        <p style={{ fontSize: 11, color: "#999", margin: "4px 0 0", letterSpacing: "2px", textTransform: "uppercase" }}>my only trend</p>
+      <div style={{ padding: "24px 20px 16px", borderBottom: "1px solid rgba(0,0,0,0.06)", display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+        <div>
+          <h1 style={{ fontSize: 22, fontWeight: 700, margin: 0, letterSpacing: "-0.5px", color: "#2A2A2A" }}>내<span style={{ color: "#6B2D3E" }}>옷</span> myot</h1>
+          <p style={{ fontSize: 11, color: "#999", margin: "4px 0 0", letterSpacing: "2px", textTransform: "uppercase" }}>my only trend</p>
+        </div>
+        <button onClick={() => setShowStyleProfile(true)} title="내 스타일 설정" style={{ border: "1px solid rgba(0,0,0,0.1)", background: "rgba(255,255,255,0.5)", borderRadius: 16, padding: "5px 11px", cursor: "pointer", fontFamily: "inherit", fontSize: 11, color: "#6B2D3E", fontWeight: 500, flexShrink: 0 }}>내 스타일</button>
       </div>
       <div style={{ display: "flex", padding: "0 8px", borderBottom: "1px solid rgba(0,0,0,0.06)", background: "rgba(255,255,255,0.3)", overflowX: "auto" }}>
         {NAV.map(n => (
@@ -104,6 +109,16 @@ export default function Home() {
           items={compareItems}
           onClose={closeCompareResult}
           onRetry={retryCompare}
+        />
+      )}
+
+      {/* 내 스타일 — 프로필이 아직 없으면 첫 실행 안내로 자동으로 뜬다 */}
+      {(showStyleProfile || !profile) && (
+        <StyleProfileModal
+          profile={profile}
+          firstTime={!profile}
+          onSave={saveProfile}
+          onClose={() => setShowStyleProfile(false)}
         />
       )}
     </div>

@@ -43,15 +43,18 @@ export function useAppState() {
   const [statsSeason, setStatsSeason] = useState<string>(() => { const s = getCurrentSeason(); const y = new Date().getFullYear(); return `${y}-${s}`; });
   const [statsYear, setStatsYear] = useState<number>(new Date().getFullYear());
 
+  // 내 스타일 설정 창 (헤더 버튼으로 다시 열 수 있음)
+  const [showStyleProfile, setShowStyleProfile] = useState(false);
+
   // ─── 기능별 훅 ───────────────────────────────────────────────────
   const data = useClosetData();
-  const { allItems, wishlist, wishStatuses, customCats, getItem, fetchData } = data;
+  const { allItems, wishlist, wishStatuses, customCats, getItem, fetchData, profile } = data;
 
   const weather = useWeather();
   const items = useItems({ fetchData });
   const ootd = useOotd({ allItems, customCats, getItem, fetchData });
 
-  const { showInBuyOrNot, ...buy } = useBuyOrNot({ allItems, wishlist, view });
+  const { showInBuyOrNot, ...buy } = useBuyOrNot({ allItems, wishlist, view, profile });
 
   const wish = useWishlist({
     wishStatuses,
@@ -84,6 +87,7 @@ export function useAppState() {
     letgoAdding, setLetgoAdding, letgoSearch, setLetgoSearch, letgoRecCat, setLetgoRecCat,
     showClosetStats, setShowClosetStats, styleAnalysis, setStyleAnalysis,
     analyzingStyle, setAnalyzingStyle, statsSeason, setStatsSeason, statsYear, setStatsYear,
+    showStyleProfile, setShowStyleProfile,
     activeSeason,
     ...data,
     ...weather,

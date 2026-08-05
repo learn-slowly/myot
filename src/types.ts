@@ -40,6 +40,12 @@ export interface WishStatus {
   color: string;
 }
 
+export interface UserProfile {
+  styleAxes: string[];      // 스타일 축 (복수). 예: ["워크웨어", "아이비"]
+  personalColor?: string;   // 퍼스널컬러. 예: "웜톤 가을"
+  principles: string[];     // 개인 원칙. 예: ["안 입는 옷 사지 않기"]
+}
+
 export interface Weather {
   temp: number;
   desc: string;

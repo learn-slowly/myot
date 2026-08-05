@@ -15,6 +15,7 @@ const TABLES: Record<string, { pk: string }> = {
   wish_statuses: { pk: "id" },
   letgo_items: { pk: "id" },
   custom_categories: { pk: "id" },
+  user_profile: { pk: "id" },
 };
 
 const IDENT = /^[a-z_][a-z0-9_]*$/;

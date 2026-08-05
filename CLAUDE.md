@@ -30,6 +30,7 @@
 - `src/lib/db.ts`의 `supabase` export는 **이름만 남은 것**. 실제로는 `/api/db`로 SQL을 보내는 얇은 쿼리 빌더이며 Supabase 라이브러리가 아니다
 - `/api/db`는 테이블 화이트리스트 방식. 새 테이블을 쓰려면 `src/app/api/db/route.ts`의 `TABLES`에 먼저 추가
 - 색·서체 값은 `prd.md` 8장이 원본. 코드에서 바꿨으면 거기도 같이 고칠 것
+- **AI 판단 기준을 코드에 고정하지 말 것.** 스타일 축·퍼스널컬러·개인 원칙은 사용자가 정한 값(`user_profile`)에서 `buildStyleContext()`로 만든다. 프로필이 비어 있으면 기준 없이 옷장 데이터만으로 판단한다
 
 ## 코드 구조
 
