@@ -26,8 +26,12 @@ export async function GET(req: NextRequest) {
   }
 
   const dateKst = new Date(Date.now() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  // 비공개 저장 필수. 공개로 두면 파일명이 날짜 고정이고 호스트가 옷 사진과 같아
+  // 사진 주소만 알면 백업 전체를 누구나 내려받을 수 있다 (2026-08-05 실제로 뚫려 있던 것).
+  // 파일명 임의 문자열은 이중 안전장치.
   const blob = await put(`myot/backups/myot-${dateKst}.json`, JSON.stringify(dump), {
-    access: "public",
+    access: "private",
+    addRandomSuffix: true,
     contentType: "application/json",
   });
 
@@ -37,6 +41,25 @@ export async function GET(req: NextRequest) {
   const stale = sorted.slice(KEEP);
   for (const old of stale) await del(old.url);
 
+  // ─── 일회성 이관 (2026-08-05) ────────────────────────────────────
+  // 공개로 저장돼 있던 옛 백업을 비공개로 다시 올리고 원본을 지운다.
+  // ?migrate=1 로 수동 호출할 때만 동작하며, 이관이 끝나면 이 블록을 제거한다.
+  let migrated = 0;
+  if (new URL(req.url).searchParams.get("migrate") === "1") {
+    const legacy = sorted.slice(0, KEEP).filter(b => b.pathname !== blob.pathname);
+    for (const old of legacy) {
+      const res = await fetch(old.url);
+      if (!res.ok) continue;
+      await put(old.pathname, await res.text(), {
+        access: "private",
+        addRandomSuffix: true,
+        contentType: "application/json",
+      });
+      await del(old.url);
+      migrated++;
+    }
+  }
+
   const rows = Object.values(dump).reduce((n, r) => n + r.length, 0);
-  return NextResponse.json({ ok: true, rows, url: blob.url, kept: Math.min(sorted.length, KEEP), removed: stale.length });
+  return NextResponse.json({ ok: true, rows, url: blob.url, kept: Math.min(sorted.length, KEEP), removed: stale.length, migrated });
 }
