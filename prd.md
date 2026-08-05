@@ -58,19 +58,19 @@
 - Claude Vision API로 착장 분석 → 옷장 아이템 자동 매칭 (소품 포함)
 - 사용자가 틀린 것 수정 가능 (삭제/추가 + 검색 기능)
 - 저장 시 AI가 최종 아이템 목록 기반 코디 코멘트 재생성
-- OOTD 사진을 Cloudinary에 업로드하여 기록에서 사진 확인 가능
+- OOTD 사진을 이미지 저장소에 올려 기록에서 사진 확인 가능
 - 착용 통계: 자주 입는 옷 TOP 5, 미착용 아이템 목록
 - 최근 기록 타임라인 (사진 + AI 코멘트 + 아이템 태그)
 
 #### ◫ 옷장
 
-- 전체 아이템 카테고리별 보기 (Supabase DB 연동)
+- 전체 아이템 카테고리별 보기 (DB 연동)
 - 시즌별 필터 (봄/여름/가을/겨울)
 - 아이템별 색상 도트 또는 사진 썸네일, 브랜드, 스타일 태그 표시
 - **아이템 편집**: 이름, 카테고리, 브랜드, 색상, 시즌, 스타일 태그, 메모 수정
 - **새 아이템 추가**: 추가 시 AI가 자동으로 기존 옷장 기반 코디 조합 생성 (최대 5개)
 - **아이템 삭제** 가능
-- **사진 등록**: Cloudinary CDN 업로드, 썸네일로 표시
+- **사진 등록**: 서버에서 리사이즈 후 업로드, 썸네일로 표시
 
 #### ◈ 코디 (자유 선택 추천)
 
@@ -147,30 +147,36 @@
 - 사용자가 확인/수정 → 개인화된 코디 규칙 완성
 - 개인 원칙도 학습 ("이 사람은 모자를 안 쓰네", "빼입기만 하네")
 
-### 2.3 향후 기능 (v2 이후)
+### 2.3 앞으로 만들 기능
+
+방향만 적는다. **다음에 뭘 할지는 `docs/todolist.md`** (착수 단위로 왜/어느 파일/어떤 방향이 적혀 있음).
 
 #### 착용 통계 고도화
 
 - 월별/시즌별/연간 착용 리포트
-- 아이템별 cost-per-wear 계산 (가격 입력 시)
 - "한 시즌 안 입은 옷" 자동 알림 → 처분 추천
 - 자주 입는 조합 패턴 분석 → 새 아이템 추천
 
 #### 스타일 축 커스터마이징
 
+지금은 스타일 기준이 코드에 고정값으로 들어가 있어 만든 사람 한 명에게만 맞다. 이걸 사용자가 정하게 만드는 것이 다중 사용자로 가는 전제 조건.
+
 - 온보딩: 스타일 축 선택 (워크웨어/아이비/미니멀/스트릿 등)
-- 선택된 축 기반으로 AI가 코디 규칙 DB 적용
+- 선택된 축 기반으로 AI 판단 기준 생성
 - 개인 원칙 등록 ("모자 안 씀", "빼입기 선호", "노란색은 어렵다" 등)
+- 상세 설계는 10장
 
 #### 다중 사용자 지원
 
-- Supabase 연결 → 회원가입/로그인
-- 사진 저장 (Supabase Storage)
-- 착용 기록 DB 저장
+지금은 PIN 하나로 앱 전체를 잠그는 개인용. 여러 사람이 쓰려면 사용자별로 데이터가 나뉘어야 한다.
+
+- 인증 수단 선정 (Neon Auth / Clerk 등)
+- 모든 테이블에 사용자 구분 추가
+- 친구 옷장 구경 (OOTD 댓글, 비움 목록 찜하기)
 
 #### 중고 연동
 
-- 처분 추천된 옷 → 번개장터/당근 등 연결
+- 비움 목록의 옷 → 번개장터/당근 등 연결
 
 ---
 
@@ -182,9 +188,7 @@
 - **스타일링**: Tailwind CSS v4
 - **폰트**: Pretendard Variable
 - **DB**: Neon PostgreSQL (aws-ap-southeast-1 싱가포르 리전, 무료 플랜) — `/api/db` 서버 라우트 경유
-  - 2026-07-06 Supabase에서 이전 (비용 절감). 설계: `docs/superpowers/specs/2026-07-06-neon-migration-design.md`
 - **이미지 저장**: Vercel Blob (서버에서 sharp로 600px/webp 리사이즈 후 업로드)
-  - 2026-07-06 Cloudinary에서 교체 (계정 삭제됨 — 기존 이미지 유실, URL은 DB에서 정리)
 - **AI 분석**: Anthropic API (Claude Sonnet) — Next.js API Route 경유 (키 보호)
   - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD, 살/말)
   - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 조합 생성)
@@ -193,68 +197,31 @@
 - **배포**: Vercel (GitHub 자동 배포, Preview + Production 환경)
 - **PWA**: manifest.json + apple-touch-icon 설정 완료
 
-### 3.2 향후 (v2)
+### 3.2 아직 안 정한 것
 
-- **인증**: Neon Auth 또는 Clerk 등 (Supabase 이전으로 재선정 필요)
-- ~~알림: 웹 푸시~~ → 완료 (2026-07-06, 저녁 OOTD 리마인더)
-- **스타일 축 온보딩**: 첫 실행 시 스타일 선택
-- **착용 통계 고도화**: 월별/시즌별 리포트, cost-per-wear
+- **인증**: Neon Auth 또는 Clerk 등 (Supabase 이전으로 원래 계획이 무효가 되어 재선정 필요)
 
 ---
 
 ## 4. 데이터 구조
 
-### 4.1 아이템 (ClothingItem)
+### 4.1 정의 위치 (원본)
 
-```typescript
-interface ClothingItem {
-  id: string;          // "b1", "s1", "ow3" 등
-  cat: CategoryKey;    // "bottoms", "shirts", "outerWinter" 등
-  name: string;        // "카펜터 팬츠 그레이"
-  brand?: string;      // "무탠다드"
-  color?: string;      // "그레이"
-  season?: Season[];   // ["spring", "fall", "winter"]
-  tags: StyleTag[];    // ["워크웨어"]
-  note?: string;       // "덕 캔버스, 크롭 수선"
-}
-```
+타입 정의를 이 문서에 복사하지 않는다. 복사본은 반드시 따로 늙는다 — 실제로 늙어서 걷어냈다.
 
-### 4.2 코디 조합 (Combo)
+| 데이터 | 정의 위치 |
+| --- | --- |
+| 옷 아이템 `ClothingItem`, 찜 `WishItem`, 카테고리·시즌·무드·스타일 태그 상수 | `src/data/closet.ts` |
+| 코디 조합 `DbCombo`, 착장 기록 `OotdLog`, 저장한 조합 `SavedCombo`, 비움 `LetgoItem`, 찜 상태 `WishStatus`, 비교 결과 `CompareResult` | `src/types.ts` |
+| 실제 DB 테이블 목록 | `src/app/api/db/route.ts`의 `TABLES` |
 
-```typescript
-interface Combo {
-  bottom: string;      // 하의 아이템 ID
-  tops: string[];      // 상의 아이템 ID 목록
-  outers: string[];    // 아우터 아이템 ID 목록
-  shoes: string[];     // 신발 아이템 ID 목록
-  mood: Mood[];        // ["casual", "neat"]
-  season: Season[];    // ["spring", "fall"] — 시즌별 완전 분리
-  desc: string;        // "크림 옥스포드 + 초어재킷 워크웨어"
-}
-```
+### 4.2 각 데이터가 뭘 뜻하나
 
-### 4.3 OOTD 기록 (OotdLog)
-
-```typescript
-interface OotdLog {
-  id: string;
-  date: string;        // "2026-03-22"
-  items: string[];     // 착용 아이템 ID 목록
-  description: string; // AI 분석 또는 사용자 메모
-}
-```
-
-### 4.4 찜 목록 (WishItem)
-
-```typescript
-interface WishItem {
-  id: string;
-  name: string;
-  price?: string;
-  status: "confirmed" | "summer" | "watch" | "hold";
-  note: string;
-}
-```
+- **옷 아이템**: 옷장에 등록된 옷 한 벌. 이름·브랜드·색·시즌·스타일 태그에 더해 사진, 구매일·구매가, 마지막 세탁일, 입수 경로, 사이즈를 갖는다
+- **코디 조합**: 하의 1개 + 상의/아우터/신발 여러 개 묶음. 시즌과 기분(편하게/깔끔하게/멋있게/공식자리)이 붙는다. **시즌은 절대 섞이지 않는다**(5.2 참조)
+- **착장 기록(OOTD)**: 어느 날 무엇을 입었는지. 사진, AI 코디 코멘트, 사용자 메모를 갖는다. 착용 통계와 "요즘 뜸했던 옷" 판단의 근거
+- **찜**: 사고 싶은 것의 대기열. 가격·구매처 링크·사진·상태(사용자가 자유롭게 만듦)를 갖는다. 여기서 옷장으로 졸업시키거나 살/말 판단으로 보낸다
+- **비움**: 정리하기로 한 옷과 그 진행 상황
 
 ---
 
@@ -287,7 +254,7 @@ AI가 새 아이템 추가 시 자동 생성하며, 개수는 계속 늘어난�
 ## 6. 현재 옷장 현황
 
 **옷 목록은 DB가 원본이다. 이 문서에 손으로 적지 않는다.**
-(과거 여기에 49벌을 표로 적어뒀다가 실제 103벌과 어긋났음 — 2026-08-05 정리)
+(과거 여기에 49벌을 표로 적어뒀다가 실제 103벌과 어긋났다. 개수도 적지 않는다 — 개수 역시 낡는다.)
 
 현황 확인:
 
@@ -297,12 +264,6 @@ npm run closet -- --all # 아이템 전체 목록까지 출력
 ```
 
 AI 분석(살/말, 코디 생성, 스타일 진단)에 들어가는 옷장 목록도 DB에서 직접 만든다 (`src/lib/prompts.ts`의 `buildWardrobeSummary`). 문서를 참조하지 않으므로 문서가 낡아도 AI 판단에는 영향 없음.
-
-### 2026-08-05 기준 스냅샷 (참고용, 갱신 안 함)
-
-- 옷 103벌 (사진 있음 72벌, 구매가 입력 4벌)
-- 코디 조합 191개 · OOTD 기록 31개 · 찜 7개
-- 많은 순: 반팔 라운드티 11, 가방 10, 하의 9, 신발 9, 후디 7, 아우터·봄가을 7, 아우터·겨울 7
 
 ---
 
@@ -357,83 +318,25 @@ myot/
 │       ├── ItemEditModal.tsx / WishEditModal.tsx
 │       ├── CompareModal.tsx / OrderImportModal.tsx
 │       └── UpdateBanner.tsx / PushToggle.tsx
+├── docs/
+│   ├── todolist.md                # 다음에 할 일
+│   ├── worklog.md                 # 끝난 일 (append-only)
+│   └── superpowers/               # 기능별 설계 문서 (specs/ plans/)
 ├── package.json
 ├── tsconfig.json
 ├── next.config.ts
 ├── vercel.json                    # cron 스케줄
+├── AGENTS.md / CLAUDE.md          # 작업 규칙 (같은 내용)
+├── README.md                      # 소개 + 개발 세팅
 ├── prd.md                         # 이 문서
 └── .gitignore
 ```
 
 ---
 
-## 8. Claude Code에서 시작하기
+## 8. 디자인 시스템
 
-### 8.1 초기 세팅
-
-```bash
-# 1. zip 풀기 (lego-closet.zip을 다운받은 경우)
-cd ~/coding
-unzip lego-closet.zip
-mv lego-closet myot
-cd myot
-
-# 또는 새로 시작하는 경우 이 PRD를 보고 Claude Code에게 만들어달라고 하기
-
-# 2. 의존성 설치 & 로컬 테스트
-npm install
-npm run dev
-
-# 3. GitHub 레포 생성 & 푸시
-git init
-git add .
-git commit -m "init: 내옷 myot v0.1 — My Only Trend"
-gh repo create myot --public --push
-
-# 4. Vercel 배포
-# vercel.com에서 myot 레포 Import → 자동 배포
-```
-
-### 8.2 완료된 TODO
-
-- \[x\] GitHub 레포 `myot` 생성 및 배포
-- \[x\] OOTD AI 분석을 API Route로 이동 (API 키 보호)
-- \[x\] Supabase 연결 (clothing_items, combos, ootd_logs, wish_items, wish_statuses)
-- \[x\] Cloudinary 이미지 업로드 연동
-- \[x\] 옷장 아이템 CRUD (추가/편집/삭제)
-- \[x\] 새 아이템 추가 시 AI 코디 조합 자동 생성
-- \[x\] 코디 탭: 하의/상의/아우터 자유 선택 방식으로 전환
-- \[x\] 오늘 뭐 입지: Open-Meteo 날씨 연동
-- \[x\] 살/말: AI 구매 판단 기능
-- \[x\] 찜: 커스텀 상태 + 이미지 + 구매 링크
-
-### 8.3 남은 TODO
-
-- \[x\] PWA 아이콘 생성 (my옷 로고 + favicon)
-- \[x\] 옷장 통계 (시즌/연간 신규, 카테고리별, 입수경로, 착용빈도)
-- \[x\] AI 스타일 분석 (태그 분포 + AI 종합 진단)
-- \[x\] OOTD 메모 기능 (신규 + 기존 기록 편집)
-- \[x\] OOTD 날짜 지정 (과거 착장 기록)
-- \[x\] 아이템 관리 필드 추가 (구매일, 세탁일, 입수경로, 사이즈)
-- \[x\] 커스텀 카테고리 추가
-- \[x\] 카테고리 확장 (원피스/드레스, 스커트, 블라우스, 가방, 모자, 주얼리, 시계, 머플러/스카프/타이)
-- \[x\] 옷장 입고순 보기
-- \[x\] 비움 탭 (나눔/정리 리스트 + 진행상황 관리 + 비울 옷 추천)
-- \[x\] 모든 데이터 Supabase DB 저장 (localStorage 제거)
-- \[x\] AI 코디 조합 생성 수정 (max_tokens 300→2048)
-- \[ \] 스타일 축 온보딩 (첫 실행 시)
-- \[ \] 회원가입/로그인 (개인별 옷장) — 인증 솔루션 재선정 필요 (Neon Auth/Clerk 등)
-- \[ \] 친구 옷장 구경 기능
-- \[ \] 온보딩: 쇼핑몰 주문내역 붙여넣기 → AI 파싱 → 옷장 자동 채우기
-- \[ \] 유료 플랜 (월 2,000원) — AI 기능 유료, 기본 기능 무료
-- \[x\] 컴포넌트 분리 리팩토링 (page.tsx 1,788줄 → 92줄 셸 + useAppState 훅 + 탭별 컴포넌트)
-- \[x\] 원탭 기록 — 사진 없이 직접 기록 + 최근 조합 다시 입기 (기록 마찰 축소)
-- \[x\] 착용당 비용(cost-per-wear) — 아이템 구매가 입력 + 옷장 통계 섹션
-- \[x\] 저녁 푸시 리마인더 — 오늘 기록 없으면 21시(KST) 웹 푸시 (Vercel cron + web-push)
-- \[ \] Expo (React Native) 네이티브 앱 전환 → 앱스토어 출시
-- \[ \] 중고 연동 (처분 추천 → 번개장터/당근)
-
-### 8.3 디자인 시스템
+색·서체 값의 **원본은 여기 하나뿐**. 코드에서 값을 바꿨으면 여기도 같이 고칠 것.
 
 - 배경: `linear-gradient(160deg, #F5F0E1, #E8E0D0, #DED5C4)` — 웜톤 어스 계열
 - 텍스트: `#2A2A2A`
@@ -441,6 +344,8 @@ gh repo create myot --public --push
 - 폰트: Pretendard Variable
 - 카드: `rgba(255,255,255,0.7)` + `border-radius: 14px`
 - 스타일 태그 색상: 워크웨어 `#6B6B42`, 아이비 `#2C3E6B`, 프레피 `#5A7BA0`, 힙합 `#6B2D3E`
+
+> 개발 환경 세팅(설치·환경변수·배포)은 `README.md`, 남은 할 일은 `docs/todolist.md`, 끝난 일은 `docs/worklog.md`.
 
 ---
 
