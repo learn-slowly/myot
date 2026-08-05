@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { SEASONS, MOODS, type Season, type Mood, type ClothingItem } from "@/data/closet";
 import { getCurrentSeason } from "@/lib/utils";
 import type { App } from "@/app/useAppState";
@@ -15,6 +15,8 @@ export function MoodTab({ app }: { app: App }) {
     generateCombosForItem, generatingCombos,
   } = app;
   const [focusItem, setFocusItem] = useState<ClothingItem | null>(null);
+  // 조합을 3개씩 끊어 보여주고, "다른 조합 보기"로 다음 묶음으로 넘어간다
+  const [page, setPage] = useState(0);
 
   // 기온 → 시즌 자동 판단
   const weatherSeason: Season | null = weather ? (
@@ -53,7 +55,14 @@ export function MoodTab({ app }: { app: App }) {
     return aRecent - bRecent;
   });
 
-  const shuffled = sorted.slice(0, 3);
+  // 예전에는 앞 3개를 그대로 다시 보여줘서 버튼을 눌러도 화면이 그대로였다.
+  // 이제 누를 때마다 다음 3개로 넘어가고, 끝까지 가면 처음으로 돌아온다.
+  const pageCount = Math.max(1, Math.ceil(sorted.length / 3));
+  const curPage = page % pageCount;
+  const shuffled = sorted.slice(curPage * 3, curPage * 3 + 3);
+
+  // 기분·시즌을 바꾸면 목록이 통째로 달라지므로 첫 묶음부터 다시 본다
+  useEffect(() => { setPage(0); }, [moodSeason, selectedMood]);
 
   return (
     <div key={refreshKey}>
@@ -141,7 +150,7 @@ export function MoodTab({ app }: { app: App }) {
       })}
       {focusItem && !generatingCombos && focusCombos.length === 0 && <div style={{ textAlign: "center", padding: 30, color: "#888", fontSize: 13 }}>이 옷으로 만들 조합을 찾지 못했어.</div>}
       {!focusItem && !shuffled.length && <div style={{ textAlign: "center", padding: 30, color: "#888", fontSize: 13 }}>조건에 맞는 조합이 없어!</div>}
-      {!focusItem && filtered.length > 3 && <button onClick={() => setRefreshKey(r => r + 1)} style={{ width: "100%", padding: 12, border: "1.5px dashed rgba(0,0,0,0.15)", borderRadius: 12, background: "transparent", cursor: "pointer", color: "#888", fontSize: 13, fontFamily: "inherit", marginTop: 4 }}>다른 조합 보기 ↻</button>}
+      {!focusItem && filtered.length > 3 && <button onClick={() => setPage(p => p + 1)} style={{ width: "100%", padding: 12, border: "1.5px dashed rgba(0,0,0,0.15)", borderRadius: 12, background: "transparent", cursor: "pointer", color: "#888", fontSize: 13, fontFamily: "inherit", marginTop: 4 }}>다른 조합 보기 ↻ <span style={{ fontSize: 11, color: "#aaa" }}>({curPage + 1}/{pageCount})</span></button>}
     </div>
   );
 }
