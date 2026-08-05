@@ -50,26 +50,6 @@ export async function GET(req: NextRequest) {
   const stale = sorted.slice(KEEP);
   for (const old of stale) await del(old.url, { token });
 
-  // ─── 일회성 이관 (2026-08-05) ────────────────────────────────────
-  // 공개 저장소에 남아 있던 옛 백업을 비공개 저장소로 옮기고 원본을 지운다.
-  // ?migrate=1 로 수동 호출할 때만 동작하며, 이관이 끝나면 이 블록을 제거한다.
-  let migrated = 0;
-  if (new URL(req.url).searchParams.get("migrate") === "1") {
-    const legacy = await list({ prefix: "myot/backups/" }); // 토큰 없이 = 공개 저장소
-    for (const old of legacy.blobs) {
-      const res = await fetch(old.url);
-      if (!res.ok) continue;
-      await put(old.pathname, await res.text(), {
-        access: "private",
-        addRandomSuffix: true,
-        contentType: "application/json",
-        token,
-      });
-      await del(old.url);
-      migrated++;
-    }
-  }
-
   const rows = Object.values(dump).reduce((n, r) => n + r.length, 0);
-  return NextResponse.json({ ok: true, rows, url: blob.url, kept: Math.min(sorted.length, KEEP), removed: stale.length, migrated });
+  return NextResponse.json({ ok: true, rows, url: blob.url, kept: Math.min(sorted.length, KEEP), removed: stale.length });
 }
