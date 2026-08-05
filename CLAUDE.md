@@ -24,12 +24,16 @@
 - 시즌별 소재 완전 분리 원칙 절대 위반 금지
 - API 키는 반드시 API Route 경유 (클라이언트 노출 금지)
 - 데이터는 DB에 저장. localStorage는 날씨 좌표 캐시 용도만 허용
+- 옷 목록을 문서에 적지 말 것. 현황은 `npm run closet` (전체 목록은 `npm run closet -- --all`)
 
-## 코드 구조 (2026-07 리팩터링 완료)
+## 코드 구조 (2026-08 리팩터링 완료)
 
 - `src/app/page.tsx` (111줄): 헤더 + 탭 네비 + 모달만 있는 껍데기. 여기에 기능 코드 넣지 말 것
-- `src/app/useAppState.ts` (707줄): 상태·핸들러 전부. **지금 가장 두꺼운 파일** — 새 기능은 여기 더 붙이기 전에 별도 훅으로 뺄 것
-- `src/components/tabs/`: 탭별 화면 (Ootd/Closet/Combo/Mood/BuyOrNot/Wishlist/Letgo)
+- `src/app/useAppState.ts` (95줄): 조립 지점. 화면 상태와 기능 간 연결만. **여기에 기능 로직을 붙이지 말 것**
+- `src/app/hooks/`: 기능별 알맹이 — useClosetData(DB 조회·파생값) / useWeather / useItems / useOotd / useWishlist / useBuyOrNot
+  - 새 기능은 `hooks/`에 새 파일을 만들고 useAppState에서 합칠 것
+  - 훅 사이를 직접 부르지 말고 useAppState에서 콜백으로 이을 것 (예: 찜 → 옷장, 찜 → 살/말)
+- `src/components/tabs/`: 탭별 화면 (Ootd/Closet/Combo/Mood/BuyOrNot/Wishlist/Letgo). `App` 타입 하나를 통째로 받는 구조
 - 스타일은 인라인 style 객체 사용 중 (Tailwind 클래스 거의 안 씀). 기존 방식 따를 것
 
 ## 로드맵

@@ -311,20 +311,41 @@ AI 분석(살/말, 코디 생성, 스타일 진단)에 들어가는 옷장 목�
 ```
 myot/
 ├── public/
-│   └── manifest.json              # PWA 설정
+│   ├── manifest.json              # PWA 설정
+│   └── sw.js                      # 서비스워커 (푸시 알림)
+├── scripts/
+│   └── closet-report.mjs          # 옷장 현황 조회 (npm run closet)
 ├── src/
 │   ├── app/
 │   │   ├── layout.tsx             # 루트 레이아웃 (Pretendard 폰트, PWA 메타)
-│   │   ├── page.tsx               # 셸 (헤더 + 탭 네비 + 모달 호스팅, ~90줄)
-│   │   ├── useAppState.ts         # 전체 상태·핸들러 훅 (App 타입 export)
+│   │   ├── page.tsx               # 셸 (헤더 + 탭 네비 + 모달 호스팅, 111줄)
+│   │   ├── useAppState.ts         # 조립 지점 — 화면 상태 + 기능 간 연결 (95줄, App 타입 export)
+│   │   ├── hooks/                 # 기능별 알맹이 (새 기능은 여기에 새 파일로)
+│   │   │   ├── useClosetData.ts   # DB 조회 + 착용횟수 등 파생값
+│   │   │   ├── useWeather.ts      # Open-Meteo 날씨
+│   │   │   ├── useItems.ts        # 아이템 CRUD·사진·AI 조합 생성
+│   │   │   ├── useOotd.ts         # 착장 기록
+│   │   │   ├── useWishlist.ts     # 찜
+│   │   │   └── useBuyOrNot.ts     # 살/말 + 여러 개 비교
+│   │   ├── login/page.tsx         # PIN 입력 화면
 │   │   ├── globals.css            # Tailwind v4 + 테마 변수
 │   │   └── api/
-│   │       ├── analyze/route.ts   # Claude Vision API (이미지 분석)
-│   │       ├── analyze-text/route.ts # Claude API (텍스트 분석)
-│   │       ├── db/route.ts        # Neon DB 쿼리 실행 (테이블 화이트리스트)
-│   │       └── upload/route.ts    # Vercel Blob 업로드 (sharp 리사이즈)
+│   │       ├── analyze/route.ts       # Claude Vision (이미지 분석)
+│   │       ├── analyze-text/route.ts  # Claude (텍스트 분석)
+│   │       ├── compare/route.ts       # 찜 여러 개 가성비 비교
+│   │       ├── parse-link/route.ts    # 상품 링크 → 찜 자동 입력
+│   │       ├── parse-orders/route.ts  # 주문내역 스크린샷 → 찜 일괄 등록
+│   │       ├── db/route.ts            # Neon DB 쿼리 실행 (테이블 화이트리스트)
+│   │       ├── upload/route.ts        # Vercel Blob 업로드 (sharp 리사이즈)
+│   │       ├── auth/route.ts          # PIN 확인
+│   │       ├── version/route.ts       # 새 배포 감지용
+│   │       ├── push/                  # 웹 푸시 (구독 + 저녁 리마인더 cron)
+│   │       └── backup/cron/route.ts   # DB 백업 cron
+│   ├── middleware.ts              # PIN 잠금 (APP_PIN 미설정 시 통과)
 │   ├── lib/
 │   │   ├── db.ts                  # DB 쿼리 빌더 (/api/db 경유, supabase-js 호환 문법)
+│   │   ├── prompts.ts             # AI 공통 프롬프트 (스타일 기준, 옷장 요약)
+│   │   ├── auth.ts                # PIN 해시
 │   │   └── utils.ts               # getCurrentSeason, resizeImage, LETGO_STATUSES
 │   ├── types.ts                   # DbCombo, OotdLog, SavedCombo 등 공용 타입
 │   ├── data/
@@ -332,12 +353,14 @@ myot/
 │   │   └── useLocalStorage.ts     # localStorage persist 훅
 │   └── components/
 │       ├── tabs/                  # 탭별 컴포넌트 (Ootd/Closet/Combo/Mood/BuyOrNot/Wishlist/Letgo)
-│       ├── ItemCard.tsx / ColorDot.tsx / Pill.tsx
-│       └── ItemEditModal.tsx / WishEditModal.tsx
+│       ├── ItemCard.tsx / ColorDot.tsx / Pill.tsx / Markdown.tsx
+│       ├── ItemEditModal.tsx / WishEditModal.tsx
+│       ├── CompareModal.tsx / OrderImportModal.tsx
+│       └── UpdateBanner.tsx / PushToggle.tsx
 ├── package.json
 ├── tsconfig.json
 ├── next.config.ts
-├── postcss.config.mjs
+├── vercel.json                    # cron 스케줄
 ├── prd.md                         # 이 문서
 └── .gitignore
 ```
