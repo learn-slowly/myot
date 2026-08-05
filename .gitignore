@@ -11,3 +11,4 @@ backups/
 .env*
 .playwright-mcp/
 .gjc/
+.omc/
