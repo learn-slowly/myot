@@ -19,6 +19,7 @@ myot은 **자기만의 스타일 규칙**이 있는 사람을 위한 옷장 앱�
 | 다음에 할 일 | [`docs/todolist.md`](docs/todolist.md) |
 | 끝난 일 기록 | [`docs/worklog.md`](docs/worklog.md) |
 | 기능별 설계 문서 | `docs/superpowers/specs/` |
+| 외부 AI 평가 기록 | `docs/reviews/` |
 
 옷장 현황(몇 벌, 무슨 옷)은 문서에 적지 않는다. `npm run closet`으로 확인.
 
