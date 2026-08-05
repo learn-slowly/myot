@@ -35,7 +35,8 @@ npm run dev
 ```bash
 ANTHROPIC_API_KEY=     # AI 분석
 DATABASE_URL=          # Neon PostgreSQL 연결 문자열
-BLOB_READ_WRITE_TOKEN= # Vercel Blob (이미지 업로드)
+BLOB_READ_WRITE_TOKEN= # Vercel Blob (이미지 업로드 — 공개 저장소)
+BLOB_BACKUP_RW_TOKEN=  # 백업 전용 비공개 Blob 저장소 (사진과 분리. 백업엔 옷·기록이 통째로 들어간다)
 APP_PIN=               # 앱 잠금 PIN (미설정 시 잠금 해제)
 VAPID_PUBLIC_KEY=      # 웹 푸시 (npx web-push generate-vapid-keys)
 VAPID_PRIVATE_KEY=
