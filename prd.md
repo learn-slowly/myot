@@ -182,9 +182,9 @@
 - **폰트**: Pretendard Variable
 - **DB**: Neon PostgreSQL (aws-ap-southeast-1 싱가포르 리전, 무료 플랜) — `/api/db` 서버 라우트 경유
 - **이미지 저장**: Vercel Blob (서버에서 sharp로 600px/webp 리사이즈 후 업로드)
-- **AI 분석**: Anthropic API (Claude Sonnet) — Next.js API Route 경유 (키 보호)
-  - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD, 살/말)
-  - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 오늘의 한 벌 추천)
+- **AI 분석**: Anthropic API (Claude Sonnet 5 및 Haiku 4.5) — Next.js API Route 경유 (키 보호)
+  - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD, 살/말, 찜 비교). 고정밀 이미지 인식용으로 Claude Sonnet 5 사용.
+  - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 오늘의 한 벌 추천). 텍스트 전용 호출 비용의 약 50% 절감을 위해 Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) 사용.
   - `/api/upload`: Vercel Blob 서버사이드 업로드
 - **날씨**: Open-Meteo API (무료, 키 불필요, 상용 가능)
 - **배포**: Vercel (GitHub 자동 배포, Preview + Production 환경)

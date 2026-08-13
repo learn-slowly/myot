@@ -166,6 +166,24 @@ export function OotdTab({ app }: { app: App }) {
           <div style={{ background: "rgba(255,255,255,0.7)", borderRadius: 14, padding: 16, marginBottom: 12, border: "1px solid rgba(0,0,0,0.06)" }}>
             <div style={{ fontSize: 13, fontWeight: 600, color: "#6B2D3E", marginBottom: 8 }}>AI 분석 결과</div>
             <div style={{ fontSize: 12, color: "#555", marginBottom: 12, lineHeight: 1.6 }}>{ootdResult.description}</div>
+            {ootdResult.feedback && (
+              <div style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "rgba(107, 45, 62, 0.05)", borderLeft: "3.5px solid #6B2D3E" }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#6B2D3E", marginBottom: 4 }}>스타일 코멘트</div>
+                <div style={{ fontSize: 11.5, color: "#555", lineHeight: 1.5 }}>{ootdResult.feedback}</div>
+              </div>
+            )}
+            {ootdResult.unknowns && ootdResult.unknowns.length > 0 && (
+              <div style={{ marginBottom: 12 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#888", marginBottom: 6 }}>포착된 미등록 아이템 ({ootdResult.unknowns.length})</div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                  {ootdResult.unknowns.map((desc, idx) => (
+                    <span key={idx} style={{ fontSize: 10.5, background: "rgba(0, 0, 0, 0.04)", color: "#666", padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(0, 0, 0, 0.06)" }}>
+                      {desc}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
             <div style={{ fontSize: 12, fontWeight: 600, color: "#2A2A2A", marginBottom: 8 }}>매칭된 아이템 ({ootdResult.items.length})</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 12 }}>
               {ootdResult.items.map(id => { const item = getItem(id); if (!item) return null; return <ItemCard key={id} item={item} compact imageUrl={item.image_url} label={itemLabel(item)} onRemove={() => setOotdResult({ ...ootdResult, items: ootdResult.items.filter(i => i !== id) })} />; })}

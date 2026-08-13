@@ -7,18 +7,20 @@ import exifr from "exifr";
 import { CATEGORIES, SEASONS, type ClothingItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
 import { resizeImage } from "@/lib/utils";
-
+import { buildStyleContext } from "@/lib/prompts";
+import type { UserProfile } from "@/types";
 const today = () => new Date().toISOString().split("T")[0];
 
-export function useOotd({ allItems, customCats, getItem, fetchData }: {
+export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
   allItems: ClothingItem[];
   customCats: Record<string, string>;
   getItem: (id: string) => ClothingItem | undefined;
   fetchData: () => Promise<void>;
+  profile: UserProfile | null;
 }) {
   const [ootdImage, setOotdImage] = useState<string | null>(null);
   const [ootdAnalyzing, setOotdAnalyzing] = useState(false);
-  const [ootdResult, setOotdResult] = useState<{ items: string[]; description: string } | null>(null);
+  const [ootdResult, setOotdResult] = useState<{ items: string[]; unknowns?: string[]; feedback?: string; description: string } | null>(null);
   const [ootdStatsView, setOotdStatsView] = useState(false);
   const [ootdAddPicker, setOotdAddPicker] = useState(false);
   const [ootdSearchQuery, setOotdSearchQuery] = useState("");
@@ -57,7 +59,12 @@ export function useOotd({ allItems, customCats, getItem, fetchData }: {
     const itemList = allItems.map(i =>
       `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ''}${i.brand ? ` [${i.brand}]` : ''} — ${CATEGORIES[i.cat] || customCats[i.cat] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s]).join('/')}]` : ''}`
     ).join('\n');
+
+    const styleContext = buildStyleContext(profile);
+    const hasProfile = !!styleContext.trim();
+
     return `거울 셀피(OOTD) 사진을 분석해서, 아래 옷장 목록에서 착용 중인 아이템을 찾아줘.
+또한 옷장에 등록되지 않은 아이템(미등록 아이템)이 있다면 그것도 식별해줘.
 
 옷장 목록 (id: 이름 (색상) [브랜드] — 카테고리 [시즌]):
 ${itemList}
@@ -66,15 +73,16 @@ ${itemList}
 1. 사진에 보이는 착장을 부위별로 관찰해: 하의(색·핏·기장), 상의(이너까지), 아우터, 신발, 가방, 안경/모자/시계 같은 소품.
 2. 각 부위마다 옷장 목록에서 후보를 찾아. 이름의 색상 단어(진청/연청/중청, 크림/화이트, 그레이/블랙 등)와 옷 종류가 사진과 일치하는지 대조해.
 3. 비슷한 후보가 여럿이면 색상이 가장 정확히 일치하는 것을 골라. 색으로도 구분이 안 되면 핏(스트레이트/테이퍼드, 오버사이즈 등)으로 판단해.
+4. 옷장 목록에 없는 아이템이 사진에 명확히 보인다면, 이를 '미등록 아이템(unknowns)'으로 분류하고 간단한 특징(예: '흰 반팔 티셔츠', '검정 스니커즈')을 적어줘.
+${hasProfile ? `5. 아래 사용자 스타일 기준(스타일 축, 퍼스널 컬러, 개인 원칙)에 기반해서 오늘 착장의 스타일 피드백(feedback)을 한국어 1-2문장으로 평가 및 조언해줘.` : `5. 프로필이 비어 있으므로 스타일 피드백(feedback)은 생략하거나 null로 채워줘.`}
 
+${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
 규칙:
-- 사진에 실제로 보이는 아이템만 포함해. 보이지 않는 부위는 추측하지 마.
-- 확신이 없는 아이템은 넣지 말고 빼. 틀린 매칭보다 빠뜨리는 게 낫다.
-- 목록에 없는 옷이 보이면 무시해.
 - 반드시 위 목록의 id만 사용해.
-
-JSON만 반환:
-{"items": ["id1", ...], "description": "전체 룩을 한국어 1-2문장으로"}`;
+- 확신이 없는 아이템은 넣지 말고 빼. 틀린 매칭보다 빠뜨리는 게 낫다.
+- 미등록 아이템(unknowns)은 명확히 보이는 것만 포함하고, 상하의/아우터/신발/가방/소품 중 옷장 아이템으로 매칭되지 않은 것에 대해서만 작성해.
+- JSON만 반환:
+{"items": ["id1", ...], "unknowns": ["미등록 아이템 설명1", ...], "description": "전체 룩을 한국어 1-2문장으로 사실에 기반하여 묘사", "feedback": ${hasProfile ? `"오늘 착장의 스타일 평가 및 어울림 여부 피드백 (한국어 1-2문장)"` : `null`}}`;
   };
 
   const analyzeOotd = async () => {
@@ -94,7 +102,12 @@ JSON만 반환:
       const clean = text.replace(/```json|```/g, "").trim();
       const parsed = JSON.parse(clean);
       const validItems = (parsed.items || []).filter((id: string) => allItems.some(i => i.id === id));
-      setOotdResult({ items: validItems, description: parsed.description || "" });
+      setOotdResult({
+        items: validItems,
+        unknowns: parsed.unknowns || [],
+        feedback: parsed.feedback || undefined,
+        description: parsed.description || ""
+      });
     } catch (err) {
       console.error("Analysis error:", err);
       const msg = err instanceof Error ? err.message : String(err);

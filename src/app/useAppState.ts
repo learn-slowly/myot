@@ -50,7 +50,7 @@ export function useAppState() {
 
   const weather = useWeather();
   const items = useItems({ fetchData });
-  const ootd = useOotd({ allItems, customCats, getItem, fetchData });
+  const ootd = useOotd({ allItems, customCats, getItem, fetchData, profile });
   // 오늘의 한 벌 추천. 날씨·옷장·스타일 기준을 한자리에서 받는다
   const outfit = useOutfit({ allItems, weather: weather.weather, profile, ootdLogs: data.ootdLogs });
 

@@ -19,10 +19,9 @@ export async function POST(req: NextRequest) {
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: "claude-sonnet-5",
+      model: "claude-haiku-4-5-20251001",
       max_tokens: 2048,
-      // Sonnet 5는 thinking 생략 시 adaptive가 기본 — 짧은 구조화 응답 용도라 비활성 유지
-      thinking: { type: "disabled" },
+      // Haiku 4.5는 thinking을 지원하지 않음
       messages: [{ role: "user", content: prompt }],
     }),
   });
