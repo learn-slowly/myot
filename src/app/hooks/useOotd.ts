@@ -140,9 +140,15 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
             const item = getItem(id);
             return item ? `${item.name}${item.color ? ` (${item.color})` : ""} — ${CATEGORIES[item.cat]}` : id;
           });
+          const styleContext = buildStyleContext(profile);
+          const hasProfile = !!styleContext.trim();
+          const prompt = hasProfile
+            ? `오늘 착장 아이템 목록:\n${itemNames.join("\n")}\n\n[사용자 스타일 기준]\n${styleContext}\n\n이 조합에 대해 한국어로 2문장 이내로 코디 코멘트를 해줘. 사용자 스타일 기준에 맞는지, 잘 어울리는 포인트, 또는 개선 팁을 짧게 조언해줘. 답변만 써줘.`
+            : `오늘 착장 아이템 목록:\n${itemNames.join("\n")}\n\n이 조합에 대해 한국어로 1-2문장 이내로 코디 코멘트를 해줘. 각 아이템의 조화와 매칭을 담백하고 사실적으로 요약해줘. 주관적인 스타일 평가나 임의의 코디 개선 팁은 작성하지 마. 답변만 써줘.`;
+
           const res = await fetch("/api/analyze-text", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt: `오늘 착장 아이템 목록:\n${itemNames.join("\n")}\n\n이 조합에 대해 한국어로 2문장 이내로 코디 코멘트를 해줘. 스타일 느낌, 잘 어울리는 포인트, 또는 개선 팁을 짧게. 답변만 써줘.` }),
+            body: JSON.stringify({ prompt }),
           });
           if (!res.ok) throw new Error();
           return res.json();
