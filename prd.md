@@ -186,7 +186,7 @@
   - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD 매칭, 살/말 단건 판단). 고정밀 이미지 인식용으로 Claude Sonnet 5 사용.
   - `/api/compare`: 멀티 이미지 비교 (찜 여러 개 가성비 비교). Claude Sonnet 5 사용.
   - `/api/parse-orders`: 주문내역 스크린샷 일괄 등록. Claude Sonnet 5 사용.
-  - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 오늘의 한 벌 추천). 텍스트 전용 호출 비용의 약 50% 절감을 위해 Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) 사용.
+  - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 오늘의 한 벌 추천, 옷장 스타일 진단). 텍스트 전용 호출 비용의 약 50% 절감을 위해 Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) 사용.
   - `/api/upload`: Vercel Blob 서버사이드 업로드
 - **날씨**: Open-Meteo API (무료, 키 불필요, 상용 가능)
 - **배포**: Vercel (GitHub 자동 배포, Preview + Production 환경)
