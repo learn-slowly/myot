@@ -86,7 +86,7 @@ export function buildOutfitPrompt({
   todayLabel: string;
 }): string {
   const itemList = items.map(i =>
-    `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ""}${i.brand ? ` [${i.brand}]` : ""} — ${CATEGORIES[i.cat] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s] || s).join("/")}]` : ""}${i.tags?.length ? ` #${i.tags.join(" #")}` : ""}`
+    `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ""}${i.brand ? ` [${i.brand}]` : ""} — ${CATEGORIES[i.cat] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s] || s).join("/")}]` : ""}${i.tags?.length ? ` #${i.tags.join(" #")}` : ""}${i.image_url ? "" : " [사진없음]"}`
   ).join("\n");
 
   const styleContext = buildStyleContext(profile);
@@ -103,6 +103,7 @@ ${itemList}
 - 아우터는 오늘 기온으로 정해. 5도 미만이면 "아우터 · 겨울"에서 반드시 하나, 5~15도면 "아우터 · 봄가을", 15~22도면 필요할 때만 얇은 겉옷, 22도가 넘으면 아우터 없이 null
 - 기온을 시즌 표기보다 먼저 봐. 다만 오늘 기온과 정반대 시즌 옷은 쓰지 마 (한겨울에 여름 옷, 한여름에 겨울 옷 금지)
 - 위 목록에 있는 id만 써. 없는 옷을 지어내지 마
+- 같은 조건이면 사진 있는 옷을 골라. [사진없음]은 대체재가 없을 때만
 ${excludeItems.length ? `- 위 "쓰지 마" 목록의 옷은 하나도 넣지 마. 상의·하의·신발 전부 다른 걸로 바꿔. 단 기온 규칙은 그대로 지켜 — 제외됐다고 기온에 안 맞는 아우터를 고르지 말고 같은 기온대의 다른 옷을 찾아\n` : ""}${styleContext ? `- 내 스타일 축·퍼스널컬러에 맞게 고르고, 개인 원칙에 어긋나면 빼\n` : ""}- reason은 40자 안쪽 한 문장. **옷 이름을 다시 나열하지 말고**, 오늘 날씨·기분에 왜 이 조합인지만 말해
 
 JSON만 반환 (설명 없이):

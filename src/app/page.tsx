@@ -19,7 +19,7 @@ export default function Home() {
   const {
     view, setView, loading, ootdLogs, setOotdStatsView,
     itemImageInputRef, handleItemImageUpload,
-    editingItem, setEditingItem, addingItem, setAddingItem,
+    editingItem, addingItem, addingDraft, closeItemModal,
     saveItem, deleteItem, customCats, fetchData,
     editingWish, setEditingWish, wishStatuses, saveWish, removeWish, addWishStatus, moveWishToCloset, judgeWish,
     compareResult, compareLoading, compareItems, compareError, closeCompareResult, retryCompare,
@@ -72,10 +72,11 @@ export default function Home() {
       {/* Edit / Add Item Modal */}
       {(editingItem || addingItem) && (
         <ItemEditModal
-          item={editingItem}
+          item={editingItem || addingDraft}
+          isNew={!editingItem}
           onSave={saveItem}
           onDelete={editingItem ? deleteItem : undefined}
-          onClose={() => { setEditingItem(null); setAddingItem(false); }}
+          onClose={closeItemModal}
           customCats={customCats}
           onAddCat={async (key, label) => { await supabase.from("custom_categories").insert({ key, label }); fetchData(); }}
         />

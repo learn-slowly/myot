@@ -6,10 +6,11 @@
 // 그 재고를 시즌으로 걸러 보여줬다. 그래서
 //   (1) 3월에 만든 조합을 8월에도 보고 있었고
 //   (2) 오늘 기온이 추천에 아무 영향을 못 줬고
-//   (3) "상의는 이 중에, 신발은 저 중에" 식이라 고를 거리가 더 늘었다.
+//   (3) "상의는 이 중에, 신발은 저 중에" 식이라 고를 거리를 더 늘었다.
 // 여기서는 저장하지 않는다. 누를 때마다 오늘 날씨로 새로 만든다.
+// 아침 동안 다시 보려면 오늘 날짜 키로 sessionStorage에만 잠깐 둔다 (DB에는 안 쌓음).
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { MOODS, SEASONS, type ClothingItem, type Mood, type Season } from "@/data/closet";
 import { getCurrentSeason } from "@/lib/utils";
 import { buildOutfitPrompt, type OutfitPick } from "@/lib/prompts";
@@ -32,6 +33,54 @@ export interface TodayOutfit {
   reason: string;
 }
 
+const SESSION_KEY = "myot-today-outfit";
+const todayKey = () => new Date().toISOString().split("T")[0];
+
+function readSavedOutfit(allItems: ClothingItem[]): TodayOutfit | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as {
+      date: string;
+      ids: { top: string; bottom: string; outer: string | null; shoes: string; extra: string | null };
+      reason: string;
+    };
+    if (parsed.date !== todayKey()) return null;
+    const find = (id: string | null) => (id ? allItems.find(i => i.id === id) ?? null : null);
+    const top = find(parsed.ids.top);
+    const bottom = find(parsed.ids.bottom);
+    const shoes = find(parsed.ids.shoes);
+    if (!top || !bottom || !shoes) return null;
+    const outer = find(parsed.ids.outer);
+    const extra = find(parsed.ids.extra);
+    const items = [top, bottom, outer, shoes, extra].filter((i): i is ClothingItem => !!i);
+    return { items, top, bottom, outer, shoes, extra, reason: parsed.reason || "" };
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedOutfit(outfit: TodayOutfit) {
+  try {
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify({
+      date: todayKey(),
+      ids: {
+        top: outfit.top.id,
+        bottom: outfit.bottom.id,
+        outer: outfit.outer?.id ?? null,
+        shoes: outfit.shoes.id,
+        extra: outfit.extra?.id ?? null,
+      },
+      reason: outfit.reason,
+    }));
+  } catch { /* quota / private mode */ }
+}
+
+function clearSavedOutfit() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch { /* private mode */ }
+}
+
+
 export function useOutfit({ allItems, weather, profile, ootdLogs }: {
   allItems: ClothingItem[];
   weather: Weather | null;
@@ -44,6 +93,17 @@ export function useOutfit({ allItems, weather, profile, ootdLogs }: {
   const [outfitFocus, setOutfitFocus] = useState<ClothingItem | null>(null);
   // 직전 추천에 쓰인 옷 — "다른 거 보여줘"를 눌렀을 때 같은 걸 또 주지 않도록 넘긴다
   const [lastItems, setLastItems] = useState<ClothingItem[]>([]);
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (restored || allItems.length === 0) return;
+    const saved = readSavedOutfit(allItems);
+    if (saved) {
+      setOutfit(saved);
+      setLastItems(saved.items);
+    }
+    setRestored(true);
+  }, [allItems, restored]);
 
   const pickOutfit = useCallback(async ({ mood, focusItem, another }: {
     mood?: Mood | null;
@@ -104,8 +164,10 @@ export function useOutfit({ allItems, weather, profile, ootdLogs }: {
       const extra = find(pick.extra);
       const items = [top, bottom, outer, shoes, extra].filter((i): i is ClothingItem => !!i);
 
-      setOutfit({ items, top, bottom, outer, shoes, extra, reason: pick.reason || "" });
+      const next = { items, top, bottom, outer, shoes, extra, reason: pick.reason || "" };
+      setOutfit(next);
       setLastItems(items);
+      writeSavedOutfit(next);
     } catch (err) {
       console.error("Outfit pick error:", err);
       setOutfitError("추천을 만들지 못했어. 다시 눌러줘.");
@@ -116,5 +178,12 @@ export function useOutfit({ allItems, weather, profile, ootdLogs }: {
 
   const clearOutfitFocus = useCallback(() => setOutfitFocus(null), []);
 
-  return { outfit, outfitLoading, outfitError, outfitFocus, pickOutfit, clearOutfitFocus };
+  const clearOutfit = useCallback(() => {
+    clearSavedOutfit();
+    setOutfit(null);
+    setOutfitError(null);
+    setLastItems([]);
+  }, []);
+
+  return { outfit, outfitLoading, outfitError, outfitFocus, pickOutfit, clearOutfitFocus, clearOutfit };
 }

@@ -22,7 +22,7 @@ export function ClosetTab({ app }: { app: App }) {
     imageUploading,
     showClosetStats, setShowClosetStats,
     closetFilter, setClosetFilter, closetViewMode, setClosetViewMode,
-    setAddingItem,
+    startAddItem,
   } = app;
   const [showImport, setShowImport] = useState(false);
 
@@ -53,7 +53,7 @@ export function ClosetTab({ app }: { app: App }) {
 
       <ClosetItemList app={app} />
 
-      <button onClick={() => setAddingItem(true)} style={{ width: "100%", marginTop: 16, padding: 14, borderRadius: 14, border: "2px dashed rgba(107,45,62,0.2)", background: "rgba(107,45,62,0.03)", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, color: "#6B2D3E" }}>+ 새 아이템 추가</button>
+      <button onClick={() => startAddItem()} style={{ width: "100%", marginTop: 16, padding: 14, borderRadius: 14, border: "2px dashed rgba(107,45,62,0.2)", background: "rgba(107,45,62,0.03)", cursor: "pointer", fontFamily: "inherit", fontSize: 13, fontWeight: 500, color: "#6B2D3E" }}>+ 새 아이템 추가</button>
     </div>
   );
 }

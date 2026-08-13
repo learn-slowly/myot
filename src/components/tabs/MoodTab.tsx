@@ -4,6 +4,7 @@
 // 미리 만들어둔 조합 재고를 보여주던 화면이었는데, 그 조합은 6개월간 한 번도 저장되지 않았다.
 // 지금은 누를 때마다 오늘 기온으로 새로 만들고, 옷 사진을 같이 보여준다.
 
+import type { CSSProperties } from "react";
 import { MOODS, SEASONS, type Mood, type ClothingItem } from "@/data/closet";
 import { seasonFromTemp } from "@/app/hooks/useOutfit";
 import { getCurrentSeason } from "@/lib/utils";
@@ -30,7 +31,8 @@ export function MoodTab({ app }: { app: App }) {
   const {
     weather, weatherLoading, selectedMood, setSelectedMood,
     allItems, wearData,
-    outfit, outfitLoading, outfitError, outfitFocus, pickOutfit, clearOutfitFocus,
+    outfit, outfitLoading, outfitError, outfitFocus, pickOutfit, clearOutfitFocus, clearOutfit,
+    wearTodayOutfit,
   } = app;
 
   const season = weather ? seasonFromTemp(weather.temp) : getCurrentSeason();
@@ -43,6 +45,13 @@ export function MoodTab({ app }: { app: App }) {
     .filter(c => c.last && (now - new Date(c.last).getTime()) / 86400000 > 21)
     .sort((a, b) => a.count - b.count || (a.last || "").localeCompare(b.last || ""))
     .slice(0, 3);
+
+  const primaryBtn = (filled: boolean): CSSProperties => ({
+    width: "100%", padding: 14, borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600,
+    border: filled ? "none" : "1.5px dashed rgba(0,0,0,0.15)",
+    background: filled ? "#2A2A2A" : "transparent",
+    color: filled ? "#F5F0E1" : "#888",
+  });
 
   return (
     <div>
@@ -57,19 +66,6 @@ export function MoodTab({ app }: { app: App }) {
         </div>
       )}
       {weatherLoading && <div style={{ fontSize: 12, color: "#888", marginBottom: 12 }}>날씨 확인 중...</div>}
-
-      {/* 기분 */}
-      <div style={{ fontSize: 13, fontWeight: 600, color: "#2A2A2A", marginBottom: 10 }}>오늘 기분은?</div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-        {Object.entries(MOODS).map(([k, v]) => (
-          <button key={k} onClick={() => setSelectedMood(selectedMood === k ? null : k as Mood)} style={{
-            padding: "10px 20px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit",
-            background: selectedMood === k ? "#2A2A2A" : "rgba(255,255,255,0.7)",
-            color: selectedMood === k ? "#F5F0E1" : "#555",
-            fontWeight: 500, fontSize: 14, boxShadow: "0 1px 3px rgba(0,0,0,0.06)", transition: "all 0.2s",
-          }}>{v}</button>
-        ))}
-      </div>
 
       {/* 살리고 싶은 옷을 고른 상태 */}
       {outfitFocus && (
@@ -104,20 +100,36 @@ export function MoodTab({ app }: { app: App }) {
       )}
 
       {!outfitLoading && (
-        <button
-          onClick={() => pickOutfit({ mood: selectedMood, another: !!outfit })}
-          style={{
-            width: "100%", padding: 14, borderRadius: 12, cursor: "pointer", fontFamily: "inherit", fontSize: 14, fontWeight: 600,
-            border: outfit ? "1.5px dashed rgba(0,0,0,0.15)" : "none",
-            background: outfit ? "transparent" : "#2A2A2A",
-            color: outfit ? "#888" : "#F5F0E1",
-          }}
-        >{outfit ? "다른 거 보여줘 ↻" : "오늘 뭐 입지"}</button>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {!outfit && (
+            <button onClick={() => pickOutfit({ mood: selectedMood })} style={primaryBtn(true)}>오늘 뭐 입지</button>
+          )}
+          {outfit && (
+            <>
+              <button onClick={wearTodayOutfit} style={{ ...primaryBtn(true), background: "#6B2D3E" }}>이 조합으로 입었어</button>
+              <button onClick={() => pickOutfit({ mood: selectedMood, another: true })} style={primaryBtn(false)}>다른 거 보여줘 ↻</button>
+              <button onClick={clearOutfit} style={{ ...primaryBtn(false), fontSize: 12, fontWeight: 500, padding: 10 }}>이 추천 지우기</button>
+            </>
+          )}
+        </div>
       )}
+
+      {/* 기분은 선택 — 아침에 한 번 더 고르게 두지 않음 */}
+      <div style={{ fontSize: 12, color: "#888", margin: "18px 0 8px" }}>기분 (선택)</div>
+      <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+        {Object.entries(MOODS).map(([k, v]) => (
+          <button key={k} onClick={() => setSelectedMood(selectedMood === k ? null : k as Mood)} style={{
+            padding: "8px 14px", borderRadius: 12, border: "none", cursor: "pointer", fontFamily: "inherit",
+            background: selectedMood === k ? "#2A2A2A" : "rgba(255,255,255,0.7)",
+            color: selectedMood === k ? "#F5F0E1" : "#555",
+            fontWeight: 500, fontSize: 13, boxShadow: "0 1px 3px rgba(0,0,0,0.06)", transition: "all 0.2s",
+          }}>{v}</button>
+        ))}
+      </div>
 
       {/* 요즘 뜸했던 옷 — 탭하면 그 옷을 넣어서 다시 추천 */}
       {neglected.length >= 2 && (
-        <div style={{ background: "rgba(196,149,43,0.06)", borderRadius: 14, padding: "12px 16px", marginTop: 20, border: "1px solid rgba(196,149,43,0.15)" }}>
+        <div style={{ background: "rgba(196,149,43,0.06)", borderRadius: 14, padding: "12px 16px", marginTop: 4, border: "1px solid rgba(196,149,43,0.15)" }}>
           <div style={{ fontSize: 12, fontWeight: 600, color: "#C4952B", marginBottom: 8 }}>요즘 뜸했던 옷 — 오늘 살려볼까? <span style={{ fontWeight: 400, fontSize: 10, color: "#B0A090" }}>(탭하면 이 옷으로 추천)</span></div>
           <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
             {neglected.map(({ i, last }) => {

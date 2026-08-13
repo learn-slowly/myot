@@ -6,11 +6,11 @@ import { CATEGORIES, SEASONS, TAG_COLORS, type Season, type CategoryKey, type Cl
 const ALL_TAGS = Object.keys(TAG_COLORS) as import("@/data/closet").StyleTag[];
 const ALL_SEASONS: Season[] = ["spring", "summer", "fall", "winter"];
 
-export function ItemEditModal({ item, onSave, onDelete, onClose, customCats, onAddCat }: {
-  item: ClothingItem | null; onSave: (item: ClothingItem) => void; onDelete?: (id: string) => void; onClose: () => void;
+export function ItemEditModal({ item, isNew: isNewProp, onSave, onDelete, onClose, customCats, onAddCat }: {
+  item: ClothingItem | null; isNew?: boolean; onSave: (item: ClothingItem) => void; onDelete?: (id: string) => void; onClose: () => void;
   customCats: Record<string, string>; onAddCat: (key: string, label: string) => void;
 }) {
-  const isNew = !item;
+  const isNew = isNewProp ?? !item;
   const [form, setForm] = useState<ClothingItem>(item || {
     id: `custom-${Date.now()}`, cat: "bottoms" as CategoryKey, name: "", brand: "", color: "", season: [], tags: [], note: "",
   });

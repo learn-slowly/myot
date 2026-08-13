@@ -25,6 +25,12 @@ const CAT_KEYWORDS: [string[], CategoryKey][] = [
   [["벨트", "양말", "장갑", "안경", "선글라스", "키링"], "accessories"],
 ];
 
+export function extractHttpUrl(text: string): string | null {
+  const m = (text || "").match(/https?:\/\/[^\s<>"']+/i);
+  if (!m) return null;
+  return m[0].replace(/[),.;]+$/, "");
+}
+
 export function guessCategory(text: string): CategoryKey {
   const t = text || "";
   // 1) 옷장 카테고리 한글 라벨이 그대로 들어있으면 그것

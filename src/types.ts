@@ -1,5 +1,11 @@
 // DB row / app-level shared types
 
+export interface OotdUnknown {
+  name: string;
+  cat?: string;
+  color?: string;
+}
+
 export interface OotdLog {
   id: string;
   date: string;

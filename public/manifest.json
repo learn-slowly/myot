@@ -3,6 +3,15 @@
   "short_name": "myot",
   "description": "워크웨어 · 아이비 · 캐주얼 코디 앱",
   "start_url": "/",
+  "share_target": {
+    "action": "/",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "display": "standalone",
   "background_color": "#F5F0E1",
   "theme_color": "#F5F0E1",

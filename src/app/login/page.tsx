@@ -17,7 +17,7 @@ export default function LoginPage() {
       body: JSON.stringify({ pin: pin.trim() }),
     });
     if (res.ok) {
-      window.location.href = "/";
+      window.location.href = "/" + window.location.search;
     } else {
       setError(true);
       setPin("");

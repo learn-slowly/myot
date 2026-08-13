@@ -8,8 +8,31 @@ import { CATEGORIES, SEASONS, type ClothingItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
 import { resizeImage } from "@/lib/utils";
 import { buildStyleContext } from "@/lib/prompts";
-import type { UserProfile } from "@/types";
+import type { OotdUnknown, UserProfile } from "@/types";
 const today = () => new Date().toISOString().split("T")[0];
+
+export type OotdAnalysis = {
+  items: string[];
+  unknowns?: OotdUnknown[];
+  feedback?: string;
+  description: string;
+};
+
+const CAT_KEYS = Object.keys(CATEGORIES).join(", ");
+
+function normalizeUnknowns(raw: unknown): OotdUnknown[] {
+  if (!Array.isArray(raw)) return [];
+  const out: OotdUnknown[] = [];
+  for (const u of raw) {
+    if (typeof u === "string" && u.trim()) out.push({ name: u.trim() });
+    else if (u && typeof u === "object" && typeof (u as OotdUnknown).name === "string") {
+      const o = u as OotdUnknown;
+      const name = o.name.trim();
+      if (name) out.push({ name, cat: o.cat, color: o.color });
+    }
+  }
+  return out;
+}
 
 export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
   allItems: ClothingItem[];
@@ -20,7 +43,7 @@ export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
 }) {
   const [ootdImage, setOotdImage] = useState<string | null>(null);
   const [ootdAnalyzing, setOotdAnalyzing] = useState(false);
-  const [ootdResult, setOotdResult] = useState<{ items: string[]; unknowns?: string[]; feedback?: string; description: string } | null>(null);
+  const [ootdResult, setOotdResult] = useState<OotdAnalysis | null>(null);
   const [ootdStatsView, setOotdStatsView] = useState(false);
   const [ootdAddPicker, setOotdAddPicker] = useState(false);
   const [ootdSearchQuery, setOotdSearchQuery] = useState("");
@@ -33,6 +56,7 @@ export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
   const [ootdDate, setOotdDate] = useState(today);
   const [editingMemoId, setEditingMemoId] = useState<string | null>(null);
   const [editingMemoText, setEditingMemoText] = useState("");
+  const [pendingUnknown, setPendingUnknown] = useState<OotdUnknown | null>(null);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -62,27 +86,30 @@ export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
 
     const styleContext = buildStyleContext(profile);
     const hasProfile = !!styleContext.trim();
+    const wardrobeBlock = itemList
+      ? `옷장 목록 (id: 이름 (색상) [브랜드] — 카테고리 [시즌]):\n${itemList}`
+      : "옷장이 비어 있다. 사진에 보이는 옷을 전부 unknowns로 적어줘.";
 
     return `거울 셀피(OOTD) 사진을 분석해서, 아래 옷장 목록에서 착용 중인 아이템을 찾아줘.
 또한 옷장에 등록되지 않은 아이템(미등록 아이템)이 있다면 그것도 식별해줘.
 
-옷장 목록 (id: 이름 (색상) [브랜드] — 카테고리 [시즌]):
-${itemList}
+${wardrobeBlock}
 
 분석 순서:
 1. 사진에 보이는 착장을 부위별로 관찰해: 하의(색·핏·기장), 상의(이너까지), 아우터, 신발, 가방, 안경/모자/시계 같은 소품.
 2. 각 부위마다 옷장 목록에서 후보를 찾아. 이름의 색상 단어(진청/연청/중청, 크림/화이트, 그레이/블랙 등)와 옷 종류가 사진과 일치하는지 대조해.
 3. 비슷한 후보가 여럿이면 색상이 가장 정확히 일치하는 것을 골라. 색으로도 구분이 안 되면 핏(스트레이트/테이퍼드, 오버사이즈 등)으로 판단해.
-4. 옷장 목록에 없는 아이템이 사진에 명확히 보인다면, 이를 '미등록 아이템(unknowns)'으로 분류하고 간단한 특징(예: '흰 반팔 티셔츠', '검정 스니커즈')을 적어줘.
+4. 옷장 목록에 없는 아이템이 사진에 명확히 보인다면, 이를 '미등록 아이템(unknowns)'으로 분류해. name은 짧은 한국어 이름, cat은 카테고리 키, color는 보이는 색.
 ${hasProfile ? `5. 아래 사용자 스타일 기준(스타일 축, 퍼스널 컬러, 개인 원칙)에 기반해서 오늘 착장의 스타일 피드백(feedback)을 한국어 1-2문장으로 평가 및 조언해줘.` : `5. 프로필이 비어 있으므로 스타일 피드백(feedback)은 생략하거나 null로 채워줘.`}
 
 ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
 규칙:
-- 반드시 위 목록의 id만 사용해.
+- items에는 반드시 위 목록의 id만 사용해.
 - 확신이 없는 아이템은 넣지 말고 빼. 틀린 매칭보다 빠뜨리는 게 낫다.
 - 미등록 아이템(unknowns)은 명확히 보이는 것만 포함하고, 상하의/아우터/신발/가방/소품 중 옷장 아이템으로 매칭되지 않은 것에 대해서만 작성해.
+- unknowns.cat은 다음 키 중 하나: ${CAT_KEYS}
 - JSON만 반환:
-{"items": ["id1", ...], "unknowns": ["미등록 아이템 설명1", ...], "description": "전체 룩을 한국어 1-2문장으로 사실에 기반하여 묘사", "feedback": ${hasProfile ? `"오늘 착장의 스타일 평가 및 어울림 여부 피드백 (한국어 1-2문장)"` : `null`}}`;
+{"items": ["id1", ...], "unknowns": [{"name": "흰 반팔 티셔츠", "cat": "shortTees", "color": "화이트"}], "description": "전체 룩을 한국어 1-2문장으로 사실에 기반하여 묘사", "feedback": ${hasProfile ? `"오늘 착장의 스타일 평가 및 어울림 여부 피드백 (한국어 1-2문장)"` : `null`}}`;
   };
 
   const analyzeOotd = async () => {
@@ -104,7 +131,7 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
       const validItems = (parsed.items || []).filter((id: string) => allItems.some(i => i.id === id));
       setOotdResult({
         items: validItems,
-        unknowns: parsed.unknowns || [],
+        unknowns: normalizeUnknowns(parsed.unknowns),
         feedback: parsed.feedback || undefined,
         description: parsed.description || ""
       });
@@ -116,9 +143,26 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
     setOotdAnalyzing(false);
   };
 
+  const beginRegisterUnknown = (unknown: OotdUnknown) => setPendingUnknown(unknown);
+  const cancelRegisterUnknown = () => setPendingUnknown(null);
+
+  const attachRegisteredItem = (item: ClothingItem) => {
+    if (!pendingUnknown) return;
+    setOotdResult(prev => {
+      if (!prev) return prev;
+      const already = prev.items.includes(item.id);
+      return {
+        ...prev,
+        items: already ? prev.items : [...prev.items, item.id],
+        unknowns: (prev.unknowns || []).filter(u => u.name !== pendingUnknown.name),
+      };
+    });
+    setPendingUnknown(null);
+  };
+
   // 저장 후 입력칸을 비우고 기록 목록으로 돌아간다
   const resetOotdForm = () => {
-    setOotdImage(null); setOotdResult(null); setOotdMemo(""); setOotdDate(today()); setOotdStatsView(true);
+    setOotdImage(null); setOotdResult(null); setOotdMemo(""); setOotdDate(today()); setOotdStatsView(true); setPendingUnknown(null);
   };
 
   const saveOotdRecord = async () => {
@@ -210,6 +254,8 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
     fileInputRef, ootdPhotoInputRef, setOotdPhotoTargetId, ootdPhotoUploading,
     ootdSaving, ootdMemo, setOotdMemo, ootdDate, setOotdDate,
     editingMemoId, setEditingMemoId, editingMemoText, setEditingMemoText,
+    pendingUnknown,
     handleImageUpload, analyzeOotd, saveOotdRecord, deleteOotdLog, saveOotdMemo, handleOotdPhotoUpload,
+    beginRegisterUnknown, cancelRegisterUnknown, attachRegisteredItem,
   };
 }

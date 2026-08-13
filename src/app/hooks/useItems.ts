@@ -7,7 +7,7 @@
 // 추천은 이제 "뭐?" 탭에서 물어볼 때 그 순간의 날씨로 한 벌씩 만든다 (`useOutfit`).
 
 import { useState, useRef } from "react";
-import { type CategoryKey, type ClothingItem, type Season } from "@/data/closet";
+import { type CategoryKey, type ClothingItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
 
 export function useItems({ fetchData }: {
@@ -15,16 +15,36 @@ export function useItems({ fetchData }: {
 }) {
   const [editingItem, setEditingItem] = useState<ClothingItem | null>(null);
   const [addingItem, setAddingItem] = useState(false);
+  const [addingDraft, setAddingDraft] = useState<ClothingItem | null>(null);
   const itemImageInputRef = useRef<HTMLInputElement>(null);
   const [imageTargetId, setImageTargetId] = useState<string | null>(null);
   const [imageUploading, setImageUploading] = useState(false);
+
+  const startAddItem = (draft?: Partial<ClothingItem>) => {
+    if (draft) {
+      setAddingDraft({
+        id: draft.id || `custom-${Date.now()}`,
+        cat: (draft.cat as CategoryKey) || "shortTees",
+        name: draft.name || "",
+        brand: draft.brand,
+        color: draft.color,
+        season: draft.season || [],
+        tags: draft.tags || [],
+        note: draft.note,
+      });
+    } else {
+      setAddingDraft(null);
+    }
+    setAddingItem(true);
+  };
 
   const saveItem = async (item: ClothingItem) => {
     const row = { id: item.id, cat: item.cat, name: item.name, brand: item.brand || null, color: item.color || null, season: item.season || [], tags: item.tags, note: item.note || null, purchased_at: item.purchased_at || null, last_cleaned_at: item.last_cleaned_at || null, acquired_via: item.acquired_via || null, size: item.size || null, price: item.price ?? null };
     await supabase.from("clothing_items").upsert(row);
     setEditingItem(null);
     setAddingItem(false);
-    fetchData();
+    setAddingDraft(null);
+    await fetchData();
   };
 
   const deleteItem = async (id: string) => {
@@ -58,7 +78,8 @@ export function useItems({ fetchData }: {
   };
 
   return {
-    editingItem, setEditingItem, addingItem, setAddingItem,
+    editingItem, setEditingItem, addingItem, setAddingItem, addingDraft, setAddingDraft,
+    startAddItem,
     itemImageInputRef, setImageTargetId, imageUploading,
     saveItem, deleteItem, handleItemImageUpload,
   };

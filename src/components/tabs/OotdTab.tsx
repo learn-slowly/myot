@@ -21,6 +21,7 @@ export function OotdTab({ app }: { app: App }) {
     ootdImage, setOotdImage, ootdResult, setOotdResult, analyzeOotd, ootdAnalyzing,
     ootdAddPicker, setOotdAddPicker, ootdSearchQuery, setOotdSearchQuery,
     ootdDate, setOotdDate, ootdMemo, setOotdMemo, saveOotdRecord, ootdSaving,
+    registerUnknown, pendingUnknown,
   } = app;
   const [pickerCat, setPickerCat] = useState<string>("all");
 
@@ -174,15 +175,25 @@ export function OotdTab({ app }: { app: App }) {
             )}
             {ootdResult.unknowns && ootdResult.unknowns.length > 0 && (
               <div style={{ marginBottom: 12 }}>
-                <div style={{ fontSize: 11, fontWeight: 600, color: "#888", marginBottom: 6 }}>포착된 미등록 아이템 ({ootdResult.unknowns.length})</div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-                  {ootdResult.unknowns.map((desc, idx) => (
-                    <span key={idx} style={{ fontSize: 10.5, background: "rgba(0, 0, 0, 0.04)", color: "#666", padding: "4px 8px", borderRadius: 6, border: "1px solid rgba(0, 0, 0, 0.06)" }}>
-                      {desc}
-                    </span>
+                <div style={{ fontSize: 11, fontWeight: 600, color: "#6B2D3E", marginBottom: 6 }}>옷장에 없는 옷 ({ootdResult.unknowns.length}) — 탭하면 등록</div>
+                <div style={{ fontSize: 11, color: "#888", marginBottom: 8, lineHeight: 1.45 }}>등록하면 오늘 착장에도 바로 붙어요. 빈 옷장도 여기서 채워져요.</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                  {ootdResult.unknowns.map((u, idx) => (
+                    <button
+                      key={`${u.name}-${idx}`}
+                      onClick={() => registerUnknown(u)}
+                      disabled={pendingUnknown?.name === u.name}
+                      style={{ fontSize: 12, background: "rgba(107,45,62,0.04)", color: "#2A2A2A", padding: "8px 10px", borderRadius: 8, border: "1px solid rgba(107,45,62,0.18)", cursor: pendingUnknown?.name === u.name ? "default" : "pointer", fontFamily: "inherit", textAlign: "left", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}
+                    >
+                      <span>{u.name}{u.color ? ` · ${u.color}` : ""}</span>
+                      <span style={{ fontSize: 11, color: "#6B2D3E", fontWeight: 600, flexShrink: 0 }}>{pendingUnknown?.name === u.name ? "입력 중..." : "+ 옷장에 넣기"}</span>
+                    </button>
                   ))}
                 </div>
               </div>
+            )}
+            {ootdResult.items.length === 0 && (ootdResult.unknowns?.length ?? 0) > 0 && (
+              <div style={{ fontSize: 11, color: "#888", marginBottom: 8 }}>옷장에서 매칭된 옷이 없어. 위를 등록하면 기록이 시작돼.</div>
             )}
             <div style={{ fontSize: 12, fontWeight: 600, color: "#2A2A2A", marginBottom: 8 }}>매칭된 아이템 ({ootdResult.items.length})</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4, marginBottom: 12 }}>
