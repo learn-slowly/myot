@@ -18,7 +18,7 @@ export function OotdTab({ app }: { app: App }) {
     ootdPhotoInputRef, handleOotdPhotoUpload, setOotdPhotoTargetId, ootdPhotoUploading,
     deleteOotdLog, editingMemoId, setEditingMemoId, editingMemoText, setEditingMemoText, saveOotdMemo,
     fileInputRef, handleImageUpload,
-    ootdImage, setOotdImage, ootdResult, setOotdResult, analyzeOotd, ootdAnalyzing,
+    ootdImage, setOotdImage, ootdResult, setOotdResult, analyzeOotd, resolveUncertain, ootdAnalyzing,
     ootdAddPicker, setOotdAddPicker, ootdSearchQuery, setOotdSearchQuery,
     ootdDate, setOotdDate, ootdMemo, setOotdMemo, saveOotdRecord, ootdSaving,
     registerUnknown, pendingUnknown,
@@ -152,7 +152,7 @@ export function OotdTab({ app }: { app: App }) {
           <div style={{ display: "flex", gap: 8 }}>
             <button onClick={() => setOotdImage(null)} style={{ flex: 1, padding: 12, borderRadius: 12, border: "1.5px solid rgba(0,0,0,0.1)", background: "transparent", cursor: "pointer", fontSize: 13, fontFamily: "inherit", color: "#888" }}>다시 선택</button>
             <button onClick={analyzeOotd} disabled={ootdAnalyzing} style={{ flex: 2, padding: 12, borderRadius: 12, border: "none", background: ootdAnalyzing ? "#B0A090" : "#2A2A2A", color: "#F5F0E1", cursor: ootdAnalyzing ? "default" : "pointer", fontSize: 13, fontWeight: 600, fontFamily: "inherit" }}>
-              {ootdAnalyzing ? "분석 중..." : "AI 착장 분석하기"}
+              {ootdAnalyzing ? "옷장 사진과 비교 중..." : "AI 착장 분석하기"}
             </button>
           </div>
         </div>
@@ -173,6 +173,29 @@ export function OotdTab({ app }: { app: App }) {
                 <div style={{ fontSize: 11.5, color: "#555", lineHeight: 1.5 }}>{ootdResult.feedback}</div>
               </div>
             )}
+            {ootdResult.uncertain?.map((u, idx) => (
+              <div key={`${u.part}-${idx}`} style={{ marginBottom: 12, padding: "10px 12px", borderRadius: 10, background: "rgba(196,149,43,0.08)", border: "1px solid rgba(196,149,43,0.25)" }}>
+                <div style={{ fontSize: 12, fontWeight: 600, color: "#2A2A2A", marginBottom: 2 }}>{u.part}, 이 중 어떤 거야?</div>
+                {u.seen && <div style={{ fontSize: 11, color: "#888", marginBottom: 8, lineHeight: 1.45 }}>{u.seen}</div>}
+                <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }}>
+                  {u.options.map(id => {
+                    const item = getItem(id);
+                    if (!item) return null;
+                    return (
+                      <button key={id} onClick={() => resolveUncertain(idx, id)} style={{ flexShrink: 0, width: 84, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", padding: 0 }}>
+                        {item.image_url ? (
+                          <img src={item.image_url} alt={item.name} style={{ width: 84, height: 84, borderRadius: 10, objectFit: "cover", border: "1px solid rgba(0,0,0,0.08)", display: "block" }} />
+                        ) : (
+                          <div style={{ width: 84, height: 84, borderRadius: 10, border: "1px dashed rgba(0,0,0,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, color: "#888", boxSizing: "border-box" }}>사진 없음</div>
+                        )}
+                        <div style={{ fontSize: 10, color: "#555", marginTop: 4, lineHeight: 1.35, textAlign: "center" }}>{item.name}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button onClick={() => resolveUncertain(idx, null)} style={{ marginTop: 6, padding: "4px 0", border: "none", background: "transparent", cursor: "pointer", fontSize: 11, color: "#888", fontFamily: "inherit" }}>이 중에 없어</button>
+              </div>
+            ))}
             {ootdResult.unknowns && ootdResult.unknowns.length > 0 && (
               <div style={{ marginBottom: 12 }}>
                 <div style={{ fontSize: 11, fontWeight: 600, color: "#6B2D3E", marginBottom: 6 }}>옷장에 없는 옷 ({ootdResult.unknowns.length}) — 탭하면 등록</div>
