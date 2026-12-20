@@ -48,7 +48,7 @@ export function getCurrentSeason(): Season {
   return "winter";
 }
 
-export const resizeImage = (dataUrl: string, maxSize: number): Promise<string> => {
+export const resizeImage = (dataUrl: string, maxSize: number, quality = 0.7): Promise<string> => {
   return new Promise((resolve) => {
     const img = new window.Image();
     img.onload = () => {
@@ -59,7 +59,7 @@ export const resizeImage = (dataUrl: string, maxSize: number): Promise<string> =
       }
       canvas.width = w; canvas.height = h;
       canvas.getContext("2d")!.drawImage(img, 0, 0, w, h);
-      resolve(canvas.toDataURL("image/jpeg", 0.7));
+      resolve(canvas.toDataURL("image/jpeg", quality));
     };
     img.src = dataUrl;
   });

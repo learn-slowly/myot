@@ -55,10 +55,11 @@
 #### 📸 OOTD (착장 기록)
 
 - 사진 업로드 (카메라 촬영 + 갤러리 선택)
-- Claude Vision API로 착장 분석 → 옷장 아이템 자동 매칭 (소품 포함)
+- 착장 분석은 두 단계: ① 착장 사진 + 옷장 글자 목록으로 부위별 후보를 추리고 ② 후보들의 옷장 사진과 나란히 비교해 확정한다 (소품 포함)
+- 하나로 못 좁힌 부위는 빼지 않고 후보 사진을 보여 주며 사용자가 고른다
 - 옷장에 없는 옷은 미등록 후보로 보여 주고, 탭하면 이름·카테고리가 채워진 등록 창이 열린다. 저장하면 오늘 착장에도 바로 붙는다
 - 사용자가 틀린 것 수정 가능 (삭제/추가 + 검색 기능)
-- 저장 시 AI가 최종 아이템 목록 기반 코디 코멘트 재생성
+- 저장 시 AI가 착장 사진과 최종 아이템 목록을 함께 보고 코디 코멘트를 쓴다 (사진 없이 기록하면 목록만)
 - OOTD 사진을 이미지 저장소에 올려 기록에서 사진 확인 가능
 - 착용 통계: 자주 입는 옷 TOP 5, 미착용 아이템 목록
 - 최근 기록 타임라인 (사진 + AI 코멘트 + 아이템 태그)
@@ -186,11 +187,12 @@
 - **폰트**: Pretendard Variable
 - **DB**: Neon PostgreSQL (aws-ap-southeast-1 싱가포르 리전, 무료 플랜) — `/api/db` 서버 라우트 경유
 - **이미지 저장**: Vercel Blob (서버에서 sharp로 600px/webp 리사이즈 후 업로드)
-- **AI 분석**: Anthropic API (Claude Sonnet 5 및 Haiku 4.5) — Next.js API Route 경유 (키 보호)
-  - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD 매칭, 살/말 단건 판단). 고정밀 이미지 인식용으로 Claude Sonnet 5 사용.
+- **AI 분석**: Anthropic API (Claude Sonnet 5.5·5 및 Haiku 4.5) — Next.js API Route 경유 (키 보호)
+  - `/api/analyze`: 이미지 + 텍스트 분석 (OOTD 후보 추리기, 사진을 본 코디 코멘트, 살/말 단건 판단). Claude Sonnet 5.5 사용.
+  - `/api/ootd-match`: 착장 사진과 옷장 후보 사진 비교 (OOTD 2단계). Claude Sonnet 5.5 사용. 프롬프트와 응답 해석은 `src/lib/ootd.ts`.
   - `/api/compare`: 멀티 이미지 비교 (찜 여러 개 가성비 비교). Claude Sonnet 5 사용.
   - `/api/parse-orders`: 주문내역 스크린샷 일괄 등록. Claude Sonnet 5 사용.
-  - `/api/analyze-text`: 텍스트 전용 분석 (코디 코멘트, 오늘의 한 벌 추천, 옷장 스타일 진단). 텍스트 전용 호출 비용의 약 50% 절감을 위해 Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) 사용.
+  - `/api/analyze-text`: 텍스트 전용 분석 (사진 없는 기록의 코디 코멘트, 오늘의 한 벌 추천, 옷장 스타일 진단). 텍스트 전용 호출 비용의 약 50% 절감을 위해 Claude Haiku 4.5 (`claude-haiku-4-5-20251001`) 사용.
   - `/api/upload`: Vercel Blob 서버사이드 업로드
 - **날씨**: Open-Meteo API (무료, 키 불필요, 상용 가능)
 - **배포**: Vercel (GitHub 자동 배포, Preview + Production 환경)
@@ -303,6 +305,7 @@ myot/
 │   │   └── api/
 │   │       ├── analyze/route.ts       # Claude Vision (이미지 분석)
 │   │       ├── analyze-text/route.ts  # Claude (텍스트 분석)
+│   │       ├── ootd-match/route.ts    # 착장 사진 ↔ 옷장 사진 비교
 │   │       ├── compare/route.ts       # 찜 여러 개 가성비 비교
 │   │       ├── parse-link/route.ts    # 상품 링크 → 찜 자동 입력
 │   │       ├── parse-orders/route.ts  # 주문내역 스크린샷 → 옷장 일괄 등록

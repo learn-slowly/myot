@@ -4,35 +4,38 @@
 
 import { useState, useRef } from "react";
 import exifr from "exifr";
-import { CATEGORIES, SEASONS, type ClothingItem } from "@/data/closet";
+import { CATEGORIES, type ClothingItem } from "@/data/closet";
 import { supabase } from "@/lib/db";
 import { resizeImage } from "@/lib/utils";
 import { buildStyleContext } from "@/lib/prompts";
-import type { OotdUnknown, UserProfile } from "@/types";
+import {
+  buildCandidatePrompt, buildCommentPrompt, buildMatchPrompt, parseAiJson, parseMatch, parseParts, pickImageCandidates,
+  type OotdMatch,
+} from "@/lib/ootd";
+import type { OotdUncertain, OotdUnknown, UserProfile } from "@/types";
+
 const today = () => new Date().toISOString().split("T")[0];
 
 export type OotdAnalysis = {
   items: string[];
+  uncertain?: OotdUncertain[];
   unknowns?: OotdUnknown[];
   feedback?: string;
   description: string;
 };
 
-const CAT_KEYS = Object.keys(CATEGORIES).join(", ");
-
-function normalizeUnknowns(raw: unknown): OotdUnknown[] {
-  if (!Array.isArray(raw)) return [];
-  const out: OotdUnknown[] = [];
-  for (const u of raw) {
-    if (typeof u === "string" && u.trim()) out.push({ name: u.trim() });
-    else if (u && typeof u === "object" && typeof (u as OotdUnknown).name === "string") {
-      const o = u as OotdUnknown;
-      const name = o.name.trim();
-      if (name) out.push({ name, cat: o.cat, color: o.color });
-    }
-  }
-  return out;
+async function postJson(url: string, body: unknown) {
+  const res = await fetch(url, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `요청 실패 (${res.status})`);
+  return data;
 }
+
+// 긴 변 2000px — 비슷한 옷은 단추·무늬·소재감으로 갈리므로 압축을 약하게 둔다
+const toAnalysisImage = async (dataUrl: string) => (await resizeImage(dataUrl, 2000, 0.85)).split(",")[1];
 
 export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
   allItems: ClothingItem[];
@@ -79,68 +82,49 @@ export function useOotd({ allItems, customCats, getItem, fetchData, profile }: {
     reader.readAsDataURL(file);
   };
 
-  const buildAnalysisPrompt = () => {
-    const itemList = allItems.map(i =>
-      `${i.id}: ${i.name}${i.color ? ` (${i.color})` : ''}${i.brand ? ` [${i.brand}]` : ''} — ${CATEGORIES[i.cat] || customCats[i.cat] || i.cat}${i.season?.length ? ` [${i.season.map(s => SEASONS[s]).join('/')}]` : ''}`
-    ).join('\n');
-
-    const styleContext = buildStyleContext(profile);
-    const hasProfile = !!styleContext.trim();
-    const wardrobeBlock = itemList
-      ? `옷장 목록 (id: 이름 (색상) [브랜드] — 카테고리 [시즌]):\n${itemList}`
-      : "옷장이 비어 있다. 사진에 보이는 옷을 전부 unknowns로 적어줘.";
-
-    return `거울 셀피(OOTD) 사진을 분석해서, 아래 옷장 목록에서 착용 중인 아이템을 찾아줘.
-또한 옷장에 등록되지 않은 아이템(미등록 아이템)이 있다면 그것도 식별해줘.
-
-${wardrobeBlock}
-
-분석 순서:
-1. 사진에 보이는 착장을 부위별로 관찰해: 하의(색·핏·기장), 상의(이너까지), 아우터, 신발, 가방, 안경/모자/시계 같은 소품.
-2. 각 부위마다 옷장 목록에서 후보를 찾아. 이름의 색상 단어(진청/연청/중청, 크림/화이트, 그레이/블랙 등)와 옷 종류가 사진과 일치하는지 대조해.
-3. 비슷한 후보가 여럿이면 색상이 가장 정확히 일치하는 것을 골라. 색으로도 구분이 안 되면 핏(스트레이트/테이퍼드, 오버사이즈 등)으로 판단해.
-4. 옷장 목록에 없는 아이템이 사진에 명확히 보인다면, 이를 '미등록 아이템(unknowns)'으로 분류해. name은 짧은 한국어 이름, cat은 카테고리 키, color는 보이는 색.
-${hasProfile ? `5. 아래 사용자 스타일 기준(스타일 축, 퍼스널 컬러, 개인 원칙)에 기반해서 오늘 착장의 스타일 피드백(feedback)을 한국어 1-2문장으로 평가 및 조언해줘.` : `5. 프로필이 비어 있으므로 스타일 피드백(feedback)은 생략하거나 null로 채워줘.`}
-
-${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
-규칙:
-- items에는 반드시 위 목록의 id만 사용해.
-- 확신이 없는 아이템은 넣지 말고 빼. 틀린 매칭보다 빠뜨리는 게 낫다.
-- 미등록 아이템(unknowns)은 명확히 보이는 것만 포함하고, 상하의/아우터/신발/가방/소품 중 옷장 아이템으로 매칭되지 않은 것에 대해서만 작성해.
-- unknowns.cat은 다음 키 중 하나: ${CAT_KEYS}
-- JSON만 반환:
-{"items": ["id1", ...], "unknowns": [{"name": "흰 반팔 티셔츠", "cat": "shortTees", "color": "화이트"}], "description": "전체 룩을 한국어 1-2문장으로 사실에 기반하여 묘사", "feedback": ${hasProfile ? `"오늘 착장의 스타일 평가 및 어울림 여부 피드백 (한국어 1-2문장)"` : `null`}}`;
-  };
-
   const analyzeOotd = async () => {
     if (!ootdImage) return;
     setOotdAnalyzing(true);
     try {
-      // Sonnet 5는 고해상도 vision 지원(최대 2576px) — 비슷한 옷 구분에 디테일이 중요
-      const resized = await resizeImage(ootdImage, 2000);
-      const base64 = resized.split(",")[1];
-      const response = await fetch("/api/analyze", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ image: base64, mediaType: "image/jpeg", prompt: buildAnalysisPrompt() }),
+      const image = await toAnalysisImage(ootdImage);
+
+      // 1단계: 글자 목록으로 부위별 후보만 추린다
+      const first = await postJson("/api/analyze", {
+        image, mediaType: "image/jpeg", prompt: buildCandidatePrompt(allItems, customCats),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "API error");
-      const text = data.content?.map((c: { text?: string }) => c.text || "").join("") || "";
-      const clean = text.replace(/```json|```/g, "").trim();
-      const parsed = JSON.parse(clean);
-      const validItems = (parsed.items || []).filter((id: string) => allItems.some(i => i.id === id));
-      setOotdResult({
-        items: validItems,
-        unknowns: normalizeUnknowns(parsed.unknowns),
-        feedback: parsed.feedback || undefined,
-        description: parsed.description || ""
-      });
+      const parts = parseParts(parseAiJson(first), new Set(allItems.map(i => i.id)));
+      if (!parts.length) throw new Error("사진에서 옷을 찾지 못했어요");
+
+      // 2단계: 후보들의 옷장 사진과 나란히 비교해 확정한다
+      let match: OotdMatch;
+      try {
+        const second = await postJson("/api/ootd-match", {
+          image,
+          prompt: buildMatchPrompt(parts, getItem, customCats, buildStyleContext(profile)),
+          candidates: pickImageCandidates(parts, getItem).map(id => ({ id, imageUrl: getItem(id)?.image_url })),
+        });
+        match = parseMatch(parseAiJson(second), parts);
+      } catch (err) {
+        // 비교에 실패해도 추린 후보는 살려서 직접 고를 수 있게 한다
+        console.error("OOTD match error:", err);
+        match = { ...parseMatch({}, parts), description: "사진 비교에 실패해서 후보만 추렸어. 아래에서 직접 골라줘." };
+      }
+      setOotdResult(match);
     } catch (err) {
       console.error("Analysis error:", err);
       const msg = err instanceof Error ? err.message : String(err);
       setOotdResult({ items: [], description: `분석에 실패했어: ${msg}` });
     }
     setOotdAnalyzing(false);
+  };
+
+  // 애매했던 부위를 사용자가 정한다. itemId가 null이면 "이 중에 없음"
+  const resolveUncertain = (index: number, itemId: string | null) => {
+    setOotdResult(prev => {
+      if (!prev) return prev;
+      const items = itemId && !prev.items.includes(itemId) ? [...prev.items, itemId] : prev.items;
+      return { ...prev, items, uncertain: (prev.uncertain || []).filter((_, i) => i !== index) };
+    });
   };
 
   const beginRegisterUnknown = (unknown: OotdUnknown) => setPendingUnknown(unknown);
@@ -184,21 +168,16 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
             const item = getItem(id);
             return item ? `${item.name}${item.color ? ` (${item.color})` : ""} — ${CATEGORIES[item.cat]}` : id;
           });
-          const styleContext = buildStyleContext(profile);
-          const hasProfile = !!styleContext.trim();
-          const prompt = hasProfile
-            ? `오늘 착장 아이템 목록:\n${itemNames.join("\n")}\n\n[사용자 스타일 기준]\n${styleContext}\n\n이 조합에 대해 한국어로 2문장 이내로 코디 코멘트를 해줘. 사용자 스타일 기준에 맞는지, 잘 어울리는 포인트, 또는 개선 팁을 짧게 조언해줘. 답변만 써줘.`
-            : `오늘 착장 아이템 목록:\n${itemNames.join("\n")}\n\n이 조합에 대해 한국어로 1-2문장 이내로 코디 코멘트를 해줘. 각 아이템의 조화와 매칭을 담백하고 사실적으로 요약해줘. 주관적인 스타일 평가나 임의의 코디 개선 팁은 작성하지 마. 답변만 써줘.`;
-
-          const res = await fetch("/api/analyze-text", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ prompt }),
-          });
-          if (!res.ok) throw new Error();
-          return res.json();
+          const prompt = buildCommentPrompt(itemNames, buildStyleContext(profile), !!ootdImage);
+          // 사진이 있으면 사진을 보고 쓴다. 이름만 보고 쓰면 안 보이는 안쪽 옷까지 색 조합으로 따진다
+          try {
+            return ootdImage
+              ? await postJson("/api/analyze", { image: await toAnalysisImage(ootdImage), mediaType: "image/jpeg", prompt })
+              : await postJson("/api/analyze-text", { prompt });
+          } catch { return null; } // 코멘트가 실패해도 사진과 기록은 남긴다
         })(),
       ]);
-      const text = commentRes.content?.map((c: { text?: string }) => c.text || "").join("") || ootdResult.description;
+      const text = commentRes?.content?.map((c: { text?: string }) => c.text || "").join("") || ootdResult.description;
       await supabase.from("ootd_logs").insert({ date: ootdDate, items: ootdResult.items, description: text, image_url: imageUrl, memo: ootdMemo.trim() || null });
       resetOotdForm();
       fetchData();
@@ -255,7 +234,7 @@ ${hasProfile ? `[사용자 스타일 기준]\n${styleContext}\n` : ""}
     ootdSaving, ootdMemo, setOotdMemo, ootdDate, setOotdDate,
     editingMemoId, setEditingMemoId, editingMemoText, setEditingMemoText,
     pendingUnknown,
-    handleImageUpload, analyzeOotd, saveOotdRecord, deleteOotdLog, saveOotdMemo, handleOotdPhotoUpload,
+    handleImageUpload, analyzeOotd, resolveUncertain, saveOotdRecord, deleteOotdLog, saveOotdMemo, handleOotdPhotoUpload,
     beginRegisterUnknown, cancelRegisterUnknown, attachRegisteredItem,
   };
 }

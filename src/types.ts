@@ -6,6 +6,13 @@ export interface OotdUnknown {
   color?: string;
 }
 
+// AI가 하나로 못 좁힌 부위. 사용자가 사진을 보고 고른다.
+export interface OotdUncertain {
+  part: string;
+  seen: string;
+  options: string[]; // 옷장 아이템 id
+}
+
 export interface OotdLog {
   id: string;
   date: string;

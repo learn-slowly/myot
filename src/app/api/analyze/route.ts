@@ -5,6 +5,8 @@ export const config = {
   api: { bodyParser: { sizeLimit: "10mb" } },
 };
 
+export const maxDuration = 120;
+
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36";
 
 export async function POST(req: NextRequest) {
@@ -41,11 +43,12 @@ export async function POST(req: NextRequest) {
       "anthropic-version": "2023-06-01",
     },
     body: JSON.stringify({
-      model: "claude-sonnet-5",
+      model: "claude-sonnet-5-5",
       // 옷장 ~100벌 대조 매칭이라 사고가 정확도에 크게 기여 — adaptive 유지,
       // 사고 토큰이 max_tokens를 잠식하므로 여유 있게
-      max_tokens: 4000,
+      max_tokens: 12000,
       thinking: { type: "adaptive" },
+      output_config: { effort: "medium" },
       messages: [
         {
           role: "user",
